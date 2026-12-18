@@ -176,7 +176,7 @@ export function getDb(): DatabaseSync {
 
     CREATE TABLE IF NOT EXISTS project_files (
       id TEXT PRIMARY KEY,
-      project_id TEXT NOT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
       filename TEXT NOT NULL,
       stored_name TEXT NOT NULL,
       content_type TEXT,
