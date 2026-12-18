@@ -192,6 +192,7 @@ export function getDb(): DatabaseSync {
     db.exec("ALTER TABLE projects ADD COLUMN requirements TEXT NOT NULL DEFAULT '';");
   }
 
+  removeDefaultDemoData(db);
   if (SHOULD_SEED) {
     seedIfEmpty(db);
   }
@@ -227,6 +228,18 @@ export function createNotification(
   ).run(newId(), userId, title, message, type, relatedEntityType, relatedEntityId, nowIso());
 }
 
+function removeDefaultDemoData(db: DatabaseSync) {
+  db.prepare(
+    "DELETE FROM projects WHERE (code IN ('FIN', 'LED', 'POR') AND name IN ('FinFlow Checkout Engine', 'LedgerCore Reporting API', 'Internal Ops Portal'))"
+  ).run();
+  db.prepare(
+    "DELETE FROM notifications WHERE title IN ('Ticket Assigned: FIN-101', 'New Submission Ready for Review: FIN-102', 'Ticket Overdue: LED-201')"
+  ).run();
+  db.prepare(
+    "DELETE FROM activity_logs WHERE details IN ('Initialized FIX IT company workspace with default engineering team.', 'Created project FIN (FinFlow Checkout Engine).', 'Approved submission v1 for LED-202 by Rathan.', 'Submitted solution v1 for FIN-102.')"
+  ).run();
+}
+
 function seedIfEmpty(db: DatabaseSync) {
   const countRow = db.prepare('SELECT COUNT(*) as cnt FROM users').get() as { cnt: number };
   if (countRow.cnt > 0) return;
@@ -254,6 +267,14 @@ function seedIfEmpty(db: DatabaseSync) {
   insertUser.run(dev3Id, 'Hemanth', 'sofia@fixit.dev', hashPassword('Dev@123'), 'DEVELOPER', 'Backend & Database Engineer', JSON.stringify(['Python', 'SQL']), isoOffset(-27), isoOffset(-27), isoOffset(0, -5));
   insertUser.run(dev4Id, 'Satya', 'satya@fixit.dev', hashPassword('Dev@123'), 'DEVELOPER', 'QA & Automation Engineer', JSON.stringify(['JavaScript', 'Python', 'SQL']), isoOffset(-26), isoOffset(-26), isoOffset(0, -4));
   insertUser.run(dev5Id, 'Ganesh', 'ganesh@fixit.dev', hashPassword('Dev@123'), 'DEVELOPER', 'Application Developer', JSON.stringify(['HTML', 'CSS', 'JavaScript', 'React']), isoOffset(-25), isoOffset(-25), isoOffset(0, -6));
+
+  const insertSetting = db.prepare(
+    'INSERT OR IGNORE INTO app_settings (id, key, value, description, updated_at) VALUES (?, ?, ?, ?, ?)'
+  );
+  insertSetting.run(newId(), 'company_name', 'FIX IT Engineering', 'Display name of the company workspace', nowIso());
+  insertSetting.run(newId(), 'max_upload_mb', '5', 'Maximum attachment size in MB', nowIso());
+  insertSetting.run(newId(), 'allow_developer_self_assign', 'false', 'Allow developers to claim OPEN tickets', nowIso());
+  return;
 
   const p1Id = newId();
   const p2Id = newId();
@@ -346,10 +367,4 @@ function seedIfEmpty(db: DatabaseSync) {
   logActivity(db, mgr1Id, 'SUBMISSION_APPROVED', 'review', sub1Id, 'Approved submission v1 for LED-202 by Rathan.');
   logActivity(db, dev2Id, 'SUBMISSION_CREATED', 'submission', sub2Id, 'Submitted solution v1 for FIN-102.');
 
-  const insertSetting = db.prepare(
-    'INSERT INTO app_settings (id, key, value, description, updated_at) VALUES (?, ?, ?, ?, ?)'
-  );
-  insertSetting.run(newId(), 'company_name', 'FIX IT Engineering', 'Display name of the company workspace', nowIso());
-  insertSetting.run(newId(), 'max_upload_mb', '5', 'Maximum attachment size in MB', nowIso());
-  insertSetting.run(newId(), 'allow_developer_self_assign', 'false', 'Allow developers to claim OPEN tickets', nowIso());
 }
