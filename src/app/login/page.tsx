@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/lib/store';
-import { Terminal, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 
 const IS_DEV = process.env.NODE_ENV !== 'production';
 
@@ -34,9 +35,7 @@ export default function LoginPage() {
       {/* Left Panel */}
       <div className="hidden lg:flex lg:w-1/2 bg-[#0a241b] text-[#f2f5f3] items-center justify-center p-12">
         <div className="max-w-md">
-          <div className="w-12 h-12 bg-[#0fbf3e] text-[#101411] rounded-xl flex items-center justify-center mb-8">
-            <Terminal className="w-6 h-6" />
-          </div>
+          <Image src="/bright-green-ghost-logo.png" alt="" width={48} height={48} className="w-12 h-12 object-contain mb-8" />
           <h2 className="text-3xl font-bold tracking-tight mb-4">
             Ship reliable software.<br />Manage every fix.
           </h2>
@@ -59,9 +58,7 @@ export default function LoginPage() {
         </div>
         <div className="w-full max-w-sm">
           <Link href="/" className="flex items-center gap-2 mb-8 lg:hidden">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <Terminal className="w-4 h-4 text-primary-foreground" />
-            </div>
+            <Image src="/bright-green-ghost-logo.png" alt="" width={32} height={32} className="w-8 h-8 object-contain" />
             <span className="font-semibold text-lg">FIX IT</span>
           </Link>
 

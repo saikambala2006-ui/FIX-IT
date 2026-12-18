@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Terminal, ArrowLeft, CheckCircle2, Mail, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Mail, Loader2 } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -33,9 +34,7 @@ export default function ForgotPasswordPage() {
           Back to sign in
         </Link>
 
-        <div className="w-10 h-10 rounded-lg bg-primary text-primary-foreground flex items-center justify-center mb-6">
-          <Terminal className="w-5 h-5" />
-        </div>
+        <Image src="/bright-green-ghost-logo.png" alt="" width={40} height={40} className="w-10 h-10 object-contain mb-6" />
 
         {!submitted ? (
           <>

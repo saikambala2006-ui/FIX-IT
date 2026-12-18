@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Badge } from '@/components/ui/badge';
+import Image from 'next/image';
 import {
   ArrowRight, Bug, Code2, GitBranch, BarChart3,
-  Briefcase, Users, Terminal, CheckCircle2, Shield, Layers
+  Briefcase, Users, CheckCircle2, Shield, Layers
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -32,9 +33,7 @@ function LandingNav() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <Terminal className="w-4 h-4 text-primary-foreground" />
-            </div>
+            <Image src="/bright-green-ghost-logo.png" alt="" width={32} height={32} className="w-8 h-8 object-contain" />
             <span className="font-semibold text-lg tracking-tight">FIX IT</span>
           </Link>
 
@@ -294,7 +293,7 @@ function Footer() {
     <footer className="border-t border-border py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-2 font-medium text-foreground">
-          <Terminal className="w-4 h-4" />
+          <Image src="/bright-green-ghost-logo.png" alt="" width={16} height={16} className="w-4 h-4 object-contain" />
           <span>FIX IT</span>
         </div>
         <p>FIX IT — Software Development &amp; Project Management Platform</p>

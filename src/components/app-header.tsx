@@ -7,8 +7,9 @@ import { useAuthStore, useNotificationStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ThemeToggle } from '@/components/theme-toggle';
+import Image from 'next/image';
 import {
-  Terminal, Bell, User as UserIcon,
+  Bell, User as UserIcon,
   LogOut, ChevronDown, Menu, Laptop, Settings
 } from 'lucide-react';
 import {
@@ -81,9 +82,7 @@ export function AppHeader() {
         {/* Left: Brand & Nav Links */}
         <div className="flex items-center gap-6">
           <Link href="/dashboard" className="flex items-center gap-2.5 font-bold tracking-tight">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-xs">
-              <Terminal className="w-4 h-4" />
-            </div>
+            <Image src="/bright-green-ghost-logo.png" alt="" width={32} height={32} className="w-8 h-8 object-contain" />
             <span className="text-base font-semibold tracking-tight">FIX IT</span>
           </Link>
 
@@ -240,9 +239,7 @@ export function AppHeader() {
             <SheetContent side="right" className="w-72 p-6 border-l border-border bg-background">
               <SheetHeader className="mb-6 text-left">
                 <SheetTitle className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center">
-                    <Terminal className="w-3.5 h-3.5" />
-                  </div>
+                  <Image src="/bright-green-ghost-logo.png" alt="" width={28} height={28} className="w-7 h-7 object-contain" />
                   <span>FIX IT Menu</span>
                 </SheetTitle>
               </SheetHeader>
