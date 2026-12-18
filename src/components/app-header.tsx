@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore, useNotificationStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { ThemeToggle } from '@/components/theme-toggle';
 import {
   Terminal, Bell, User as UserIcon,
   LogOut, ChevronDown, Menu, Laptop, Settings
@@ -80,7 +81,7 @@ export function AppHeader() {
         {/* Left: Brand & Nav Links */}
         <div className="flex items-center gap-6">
           <Link href="/dashboard" className="flex items-center gap-2.5 font-bold tracking-tight">
-            <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center text-background shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-xs">
               <Terminal className="w-4 h-4" />
             </div>
             <span className="text-base font-semibold tracking-tight">FIX IT</span>
@@ -96,7 +97,7 @@ export function AppHeader() {
                   href={item.href}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                     isActive
-                      ? 'bg-muted text-foreground font-semibold'
+                      ? 'bg-primary/10 text-primary font-semibold'
                       : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                   }`}
                 >
@@ -113,6 +114,9 @@ export function AppHeader() {
             {user?.role || 'DEVELOPER'}
           </Badge>
 
+          {/* Theme toggle */}
+          <ThemeToggle />
+
           {/* Notifications Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -121,7 +125,7 @@ export function AppHeader() {
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 rounded-full bg-foreground text-background text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
@@ -159,7 +163,7 @@ export function AppHeader() {
                     >
                       <div className="flex items-start justify-between gap-2 mb-1">
                         <span className="font-semibold text-foreground text-xs">{n.title}</span>
-                        {!n.is_read && <span className="h-1.5 w-1.5 rounded-full bg-foreground shrink-0 mt-1" />}
+                        {!n.is_read && <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0 mt-1" />}
                       </div>
                       <p className="line-clamp-2 text-[11px] leading-relaxed">{n.message}</p>
                     </div>
@@ -179,7 +183,7 @@ export function AppHeader() {
             <DropdownMenuTrigger
               className="h-8 gap-2 px-2.5 rounded-lg border border-border bg-background hover:bg-muted hover:text-foreground inline-flex items-center text-xs font-medium cursor-pointer"
             >
-              <div className="w-5 h-5 rounded-full bg-foreground text-background flex items-center justify-center text-[10px] font-bold">
+              <div className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
                 {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
               </div>
               <span className="hidden sm:inline text-xs font-medium max-w-[110px] truncate">
@@ -189,18 +193,18 @@ export function AppHeader() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 p-1 border border-border shadow-md">
               <DropdownMenuGroup>
-                <DropdownMenuLabel className="p-2">
-                  <p className="text-xs font-semibold leading-none">{user?.name}</p>
-                  <p className="text-[11px] text-muted-foreground leading-none mt-1">{user?.email}</p>
-                  <div className="flex items-center gap-1.5 mt-2">
-                    <Badge variant="outline" className="text-[10px] py-0 uppercase font-mono">
-                      {user?.role}
-                    </Badge>
-                    {user?.job_title && (
-                      <span className="text-[10px] text-muted-foreground truncate">{user.job_title}</span>
-                    )}
-                  </div>
-                </DropdownMenuLabel>
+              <DropdownMenuLabel className="p-2">
+                <p className="text-xs font-semibold leading-none">{user?.name}</p>
+                <p className="text-[11px] text-muted-foreground leading-none mt-1">{user?.email}</p>
+                <div className="flex items-center gap-1.5 mt-2">
+                  <Badge variant="outline" className="text-[10px] py-0 uppercase font-mono">
+                    {user?.role}
+                  </Badge>
+                  {user?.job_title && (
+                    <span className="text-[10px] text-muted-foreground truncate">{user.job_title}</span>
+                  )}
+                </div>
+              </DropdownMenuLabel>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => router.push('/dashboard')} className="cursor-pointer text-xs">
@@ -236,7 +240,7 @@ export function AppHeader() {
             <SheetContent side="right" className="w-72 p-6 border-l border-border bg-background">
               <SheetHeader className="mb-6 text-left">
                 <SheetTitle className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-md bg-foreground text-background flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center">
                     <Terminal className="w-3.5 h-3.5" />
                   </div>
                   <span>FIX IT Menu</span>
@@ -253,7 +257,7 @@ export function AppHeader() {
                       onClick={() => setMobileMenuOpen(false)}
                       className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                         isActive
-                          ? 'bg-foreground text-background font-semibold'
+                          ? 'bg-primary text-primary-foreground font-semibold'
                           : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                       }`}
                     >

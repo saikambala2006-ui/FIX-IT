@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,14 +23,17 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-background">
+    <div className="relative min-h-screen flex items-center justify-center p-6 bg-background">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-sm">
         <Link href="/login" className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors mb-8">
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to sign in
         </Link>
 
-        <div className="w-10 h-10 rounded-lg bg-foreground text-background flex items-center justify-center mb-6">
+        <div className="w-10 h-10 rounded-lg bg-primary text-primary-foreground flex items-center justify-center mb-6">
           <Terminal className="w-5 h-5" />
         </div>
 

@@ -50,7 +50,7 @@ export default function NotificationsPage() {
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold">{n.title}</span>
                     <Badge variant="outline" className="text-[10px] font-mono">{n.type}</Badge>
-                    {!n.is_read && <span className="h-2 w-2 rounded-full bg-foreground" />}
+                    {!n.is_read && <span className="h-2 w-2 rounded-full bg-primary" />}
                   </div>
                   <p className="text-xs text-muted-foreground">{n.message}</p>
                 </div>

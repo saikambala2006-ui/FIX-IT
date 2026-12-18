@@ -59,7 +59,7 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col selection:bg-foreground selection:text-background">
+    <div className="min-h-screen bg-background flex flex-col selection:bg-primary selection:text-primary-foreground">
       <AppHeader />
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {children}

@@ -268,7 +268,7 @@ export default function ProjectsPage() {
                       onClick={() => toggleTech(t)}
                       className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${
                         selectedTechs.includes(t)
-                          ? 'bg-foreground text-background border-foreground'
+                          ? 'bg-primary text-primary-foreground border-primary'
                           : 'bg-background text-muted-foreground border-border hover:text-foreground'
                       }`}
                     >

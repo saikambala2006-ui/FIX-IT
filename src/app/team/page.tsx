@@ -267,7 +267,7 @@ export default function TeamPage() {
                       onClick={() => toggleTech(t)}
                       className={`px-2 py-1 rounded text-[11px] border ${
                         selectedTechs.includes(t)
-                          ? 'bg-foreground text-background border-foreground'
+                          ? 'bg-primary text-primary-foreground border-primary'
                           : 'bg-background text-muted-foreground border-border'
                       }`}
                     >

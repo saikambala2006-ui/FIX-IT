@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Badge } from '@/components/ui/badge';
 import {
   ArrowRight, Bug, Code2, GitBranch, BarChart3,
@@ -31,8 +32,8 @@ function LandingNav() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-foreground rounded-lg flex items-center justify-center">
-              <Terminal className="w-4 h-4 text-background" />
+            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+              <Terminal className="w-4 h-4 text-primary-foreground" />
             </div>
             <span className="font-semibold text-lg tracking-tight">FIX IT</span>
           </Link>
@@ -44,6 +45,7 @@ function LandingNav() {
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
+            <ThemeToggle />
             <Link href="/login">
               <Button variant="ghost" size="sm">Log in</Button>
             </Link>
@@ -52,8 +54,10 @@ function LandingNav() {
             </Link>
           </div>
 
+          <div className="md:hidden flex items-center gap-1">
+          <ThemeToggle />
           <button
-            className="md:hidden p-2 hover:bg-accent rounded-md transition-colors"
+            className="p-2 hover:bg-accent rounded-md transition-colors"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Toggle menu"
           >
@@ -62,6 +66,7 @@ function LandingNav() {
               <span className={`block h-0.5 w-5 bg-foreground transition-all ${mobileOpen ? '-rotate-45 -translate-y-[3px]' : ''}`} />
             </div>
           </button>
+          </div>
         </div>
 
         {mobileOpen && (
@@ -133,7 +138,7 @@ function HeroSection() {
               ))}
             </div>
             <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-              <span>Assigned: Sai Karthik</span>
+              <span>Assigned: Rathan</span>
               <span>Priority: CRITICAL</span>
             </div>
           </div>
@@ -219,7 +224,7 @@ function ExampleTicketSection() {
             <div className="space-y-2 text-sm">
               <p className="font-semibold">Add idempotency-key header validation to settlement endpoint</p>
               <p className="text-muted-foreground text-xs">
-                Submission v1 by Sai Karthik • Reviewed &amp; Approved by Priya Nair
+                Submission v1 by Rathan • Reviewed &amp; Approved by Sirisha
               </p>
             </div>
             <div className="rounded-lg bg-muted/50 p-3 font-mono text-xs text-muted-foreground">

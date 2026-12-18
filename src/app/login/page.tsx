@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/lib/store';
@@ -31,18 +32,18 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex">
       {/* Left Panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-foreground text-background items-center justify-center p-12">
+      <div className="hidden lg:flex lg:w-1/2 bg-[#0a241b] text-[#f2f5f3] items-center justify-center p-12">
         <div className="max-w-md">
-          <div className="w-12 h-12 bg-background/10 rounded-xl flex items-center justify-center mb-8">
+          <div className="w-12 h-12 bg-[#0fbf3e] text-[#101411] rounded-xl flex items-center justify-center mb-8">
             <Terminal className="w-6 h-6" />
           </div>
           <h2 className="text-3xl font-bold tracking-tight mb-4">
             Ship reliable software.<br />Manage every fix.
           </h2>
-          <p className="text-background/60 leading-relaxed">
+          <p className="text-[#f2f5f3]/70 leading-relaxed">
             FIX IT unifies project planning, bug &amp; feature ticketing, developer solution submissions, and manager code reviews in one internal platform.
           </p>
-          <div className="mt-12 space-y-3 text-sm text-background/50">
+          <div className="mt-12 space-y-3 text-sm text-[#f2f5f3]/60">
             <p>→ Multi-project tracking &amp; member assignments</p>
             <p>→ Structured bug &amp; feature ticket workflows</p>
             <p>→ Versioned developer solution submissions</p>
@@ -52,11 +53,14 @@ export default function LoginPage() {
       </div>
 
       {/* Right Panel — Form */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-8">
+      <div className="relative flex-1 flex items-center justify-center p-6 sm:p-8">
+        <div className="absolute top-4 right-4">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-sm">
           <Link href="/" className="flex items-center gap-2 mb-8 lg:hidden">
-            <div className="w-8 h-8 bg-foreground rounded-lg flex items-center justify-center">
-              <Terminal className="w-4 h-4 text-background" />
+            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+              <Terminal className="w-4 h-4 text-primary-foreground" />
             </div>
             <span className="font-semibold text-lg">FIX IT</span>
           </Link>
