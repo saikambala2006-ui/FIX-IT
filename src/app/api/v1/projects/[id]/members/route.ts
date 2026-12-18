@@ -52,8 +52,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const userId = String(body?.user_id || '');
   const roleInProject = String(body?.role_in_project || 'Developer');
 
-  const target = db.prepare('SELECT * FROM users WHERE id = ? AND is_active = 1').get(userId) as unknown as DbUser | undefined;
-  if (!target) return NextResponse.json({ detail: 'Active user not found' }, { status: 404 });
+  const target = db.prepare("SELECT * FROM users WHERE id = ? AND role = 'DEVELOPER' AND is_active = 1").get(userId) as unknown as DbUser | undefined;
+  if (!target) return NextResponse.json({ detail: 'Active developer not found' }, { status: 404 });
 
   const existing = db.prepare('SELECT id FROM project_members WHERE project_id = ? AND user_id = ?').get(id, userId);
   if (existing) return NextResponse.json({ detail: 'User is already a member of this project' }, { status: 409 });

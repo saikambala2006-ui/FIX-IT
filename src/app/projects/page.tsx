@@ -62,6 +62,15 @@ export default function ProjectsPage() {
 
   useEffect(() => {
     loadData();
+    const refreshOnFocus = () => loadData();
+    const interval = window.setInterval(loadData, 15000);
+    window.addEventListener('focus', refreshOnFocus);
+    document.addEventListener('visibilitychange', refreshOnFocus);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refreshOnFocus);
+      document.removeEventListener('visibilitychange', refreshOnFocus);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.role]);
 
