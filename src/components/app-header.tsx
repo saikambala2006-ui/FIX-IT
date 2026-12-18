@@ -82,7 +82,7 @@ export function AppHeader() {
         {/* Left: Brand & Nav Links */}
         <div className="flex items-center gap-6">
           <Link href="/dashboard" className="flex items-center gap-2.5 font-bold tracking-tight">
-            <Image src="/bright-green-ghost-logo.png" alt="" width={32} height={32} className="w-8 h-8 object-contain" />
+            <Image src="/a_minimalist_vector_style_logo_image_a_clean_cen.png" alt="" width={32} height={32} className="w-8 h-8 object-contain" />
             <span className="text-base font-semibold tracking-tight">FIX IT</span>
           </Link>
 
@@ -239,7 +239,7 @@ export function AppHeader() {
             <SheetContent side="right" className="w-72 p-6 border-l border-border bg-background">
               <SheetHeader className="mb-6 text-left">
                 <SheetTitle className="flex items-center gap-2">
-                  <Image src="/bright-green-ghost-logo.png" alt="" width={28} height={28} className="w-7 h-7 object-contain" />
+                  <Image src="/a_minimalist_vector_style_logo_image_a_clean_cen.png" alt="" width={28} height={28} className="w-7 h-7 object-contain" />
                   <span>FIX IT Menu</span>
                 </SheetTitle>
               </SheetHeader>

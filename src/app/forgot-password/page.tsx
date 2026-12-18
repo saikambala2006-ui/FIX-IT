@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
           Back to sign in
         </Link>
 
-        <Image src="/bright-green-ghost-logo.png" alt="" width={40} height={40} className="w-10 h-10 object-contain mb-6" />
+        <Image src="/a_minimalist_vector_style_logo_image_a_clean_cen.png" alt="" width={40} height={40} className="w-10 h-10 object-contain mb-6" />
 
         {!submitted ? (
           <>
