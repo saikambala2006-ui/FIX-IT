@@ -4,7 +4,12 @@ import { DbUser, serializeUser, signJwt } from '@/lib/server-auth';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    let body: { email?: string; password?: string } | null = null;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ detail: 'Invalid request payload' }, { status: 400 });
+    }
     const email = String(body?.email || '').toLowerCase().trim();
     const password = String(body?.password || '');
 
@@ -32,7 +37,8 @@ export async function POST(req: NextRequest) {
       token_type: 'bearer',
       user: serializeUser(user),
     });
-  } catch {
-    return NextResponse.json({ detail: 'Invalid request payload' }, { status: 400 });
+  } catch (err) {
+    console.error('[login] unexpected error:', err);
+    return NextResponse.json({ detail: 'Server error. Please try again.' }, { status: 500 });
   }
 }

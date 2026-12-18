@@ -2,7 +2,15 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const DB_PATH = process.env.FIXIT_DB_PATH || path.join(process.cwd(), 'fixit.db');
+// Vercel's filesystem is read-only except /tmp, so the SQLite file must live there.
+// NOTE: /tmp is per-instance and wiped on cold start, so this is demo-grade storage only.
+const ON_VERCEL = !!process.env.VERCEL;
+const DB_PATH =
+  process.env.FIXIT_DB_PATH ||
+  (ON_VERCEL ? '/tmp/fixit.db' : path.join(process.cwd(), 'fixit.db'));
+
+// Seed demo data in development, or in production when explicitly enabled (needed for the Vercel demo).
+const SHOULD_SEED = process.env.NODE_ENV !== 'production' || process.env.FIXIT_SEED_DEMO === 'true';
 
 let _db: DatabaseSync | null = null;
 
@@ -167,7 +175,7 @@ export function getDb(): DatabaseSync {
     );
   `);
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (SHOULD_SEED) {
     seedIfEmpty(db);
   }
 
@@ -210,23 +218,25 @@ function seedIfEmpty(db: DatabaseSync) {
   const isoOffset = (days: number, hours = 0) =>
     new Date(now.getTime() + days * 86400000 + hours * 3600000).toISOString();
 
-  const adminId = newId();
-  const mgr1Id = newId();
-  const mgr2Id = newId();
-  const dev1Id = newId();
-  const dev2Id = newId();
-  const dev3Id = newId();
+  const adminId = 'user-admin';
+  const mgr1Id = 'user-marcus';
+  const dev1Id = 'user-sai';
+  const dev2Id = 'user-aarav';
+  const dev3Id = 'user-sofia';
+  const dev4Id = newId();
+  const dev5Id = newId();
 
   const insertUser = db.prepare(
     'INSERT INTO users (id, name, email, password_hash, role, job_title, technologies, is_active, created_at, updated_at, last_active_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)'
   );
 
-  insertUser.run(adminId, 'Elena Vance', 'admin@fixit.dev', hashPassword('Admin@123'), 'ADMIN', 'VP of Engineering', JSON.stringify(['Python', 'SQL', 'React']), isoOffset(-30), isoOffset(-30), isoOffset(0));
-  insertUser.run(mgr1Id, 'Marcus Chen', 'marcus@fixit.dev', hashPassword('Manager@123'), 'MANAGER', 'Engineering Manager — Core Platform', JSON.stringify(['React', 'JavaScript', 'Python', 'SQL']), isoOffset(-30), isoOffset(-30), isoOffset(0, -1));
-  insertUser.run(mgr2Id, 'Priya Nair', 'priya@fixit.dev', hashPassword('Manager@123'), 'MANAGER', 'Engineering Manager — Data & APIs', JSON.stringify(['Python', 'SQL', 'HTML', 'CSS']), isoOffset(-30), isoOffset(-30), isoOffset(0, -2));
-  insertUser.run(dev1Id, 'Sai Karthik', 'sai@fixit.dev', hashPassword('Dev@123'), 'DEVELOPER', 'Full-Stack Developer', JSON.stringify(['HTML', 'CSS', 'JavaScript', 'React', 'Python', 'SQL']), isoOffset(-29), isoOffset(-29), isoOffset(0));
-  insertUser.run(dev2Id, 'Aarav Mehta', 'aarav@fixit.dev', hashPassword('Dev@123'), 'DEVELOPER', 'Frontend Engineer', JSON.stringify(['HTML', 'CSS', 'JavaScript', 'React']), isoOffset(-28), isoOffset(-28), isoOffset(0, -3));
-  insertUser.run(dev3Id, 'Sofia Rodriguez', 'sofia@fixit.dev', hashPassword('Dev@123'), 'DEVELOPER', 'Backend & Database Engineer', JSON.stringify(['Python', 'SQL']), isoOffset(-27), isoOffset(-27), isoOffset(0, -5));
+  insertUser.run(adminId, 'Sai', 'admin@fixit.dev', hashPassword('Admin@123'), 'ADMIN', 'VP of Engineering', JSON.stringify(['Python', 'SQL', 'React']), isoOffset(-30), isoOffset(-30), isoOffset(0));
+  insertUser.run(mgr1Id, 'Sirisha', 'marcus@fixit.dev', hashPassword('Manager@123'), 'MANAGER', 'Engineering Manager — Core Platform', JSON.stringify(['React', 'JavaScript', 'Python', 'SQL']), isoOffset(-30), isoOffset(-30), isoOffset(0, -1));
+  insertUser.run(dev1Id, 'Rathan', 'sai@fixit.dev', hashPassword('Dev@123'), 'DEVELOPER', 'Full-Stack Developer', JSON.stringify(['HTML', 'CSS', 'JavaScript', 'React', 'Python', 'SQL']), isoOffset(-29), isoOffset(-29), isoOffset(0));
+  insertUser.run(dev2Id, 'Nikhil', 'aarav@fixit.dev', hashPassword('Dev@123'), 'DEVELOPER', 'Frontend Engineer', JSON.stringify(['HTML', 'CSS', 'JavaScript', 'React']), isoOffset(-28), isoOffset(-28), isoOffset(0, -3));
+  insertUser.run(dev3Id, 'Hemanth', 'sofia@fixit.dev', hashPassword('Dev@123'), 'DEVELOPER', 'Backend & Database Engineer', JSON.stringify(['Python', 'SQL']), isoOffset(-27), isoOffset(-27), isoOffset(0, -5));
+  insertUser.run(dev4Id, 'Satya', 'satya@fixit.dev', hashPassword('Dev@123'), 'DEVELOPER', 'QA & Automation Engineer', JSON.stringify(['JavaScript', 'Python', 'SQL']), isoOffset(-26), isoOffset(-26), isoOffset(0, -4));
+  insertUser.run(dev5Id, 'Ganesh', 'ganesh@fixit.dev', hashPassword('Dev@123'), 'DEVELOPER', 'Application Developer', JSON.stringify(['HTML', 'CSS', 'JavaScript', 'React']), isoOffset(-25), isoOffset(-25), isoOffset(0, -6));
 
   const p1Id = newId();
   const p2Id = newId();
@@ -236,7 +246,7 @@ function seedIfEmpty(db: DatabaseSync) {
     'INSERT INTO projects (id, code, name, description, project_type, technologies, github_url, docs_url, start_date, target_date, status, manager_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
   );
   insertProj.run(p1Id, 'FIN', 'FinFlow Checkout Engine', 'Customer checkout, payment retry orchestration, and webhook reconciliation service.', 'Web Application', JSON.stringify(['HTML', 'CSS', 'JavaScript', 'React', 'Python', 'SQL']), 'https://github.com/fixit-corp/finflow-checkout', 'https://docs.fixit.dev/finflow-checkout', isoOffset(-30), isoOffset(30), 'ACTIVE', mgr1Id, isoOffset(-30), isoOffset(-1));
-  insertProj.run(p2Id, 'LED', 'LedgerCore Reporting API', 'High-throughput financial reporting and SQL aggregation microservice.', 'Backend API', JSON.stringify(['Python', 'SQL']), 'https://github.com/fixit-corp/ledgercore-api', 'https://docs.fixit.dev/ledgercore-api', isoOffset(-20), isoOffset(45), 'ACTIVE', mgr2Id, isoOffset(-20), isoOffset(-1));
+  insertProj.run(p2Id, 'LED', 'LedgerCore Reporting API', 'High-throughput financial reporting and SQL aggregation microservice.', 'Backend API', JSON.stringify(['Python', 'SQL']), 'https://github.com/fixit-corp/ledgercore-api', 'https://docs.fixit.dev/ledgercore-api', isoOffset(-20), isoOffset(45), 'ACTIVE', mgr1Id, isoOffset(-20), isoOffset(-1));
   insertProj.run(p3Id, 'POR', 'Internal Ops Portal', 'Internal operations console for audit trails, access control, and SLA tracking.', 'Internal Tool', JSON.stringify(['HTML', 'CSS', 'JavaScript', 'React']), 'https://github.com/fixit-corp/ops-portal', 'https://docs.fixit.dev/ops-portal', isoOffset(-10), isoOffset(60), 'PLANNING', mgr1Id, isoOffset(-10), isoOffset(-1));
 
   const insertMember = db.prepare(
@@ -247,6 +257,8 @@ function seedIfEmpty(db: DatabaseSync) {
   insertMember.run(newId(), p2Id, dev1Id, 'Backend Contributor', isoOffset(-20));
   insertMember.run(newId(), p2Id, dev3Id, 'Database Lead', isoOffset(-20));
   insertMember.run(newId(), p3Id, dev2Id, 'UI Developer', isoOffset(-10));
+  insertMember.run(newId(), p3Id, dev4Id, 'QA Engineer', isoOffset(-10));
+  insertMember.run(newId(), p1Id, dev5Id, 'Application Developer', isoOffset(-9));
 
   const t1Id = newId();
   const t2Id = newId();
@@ -259,8 +271,8 @@ function seedIfEmpty(db: DatabaseSync) {
   );
   insertTicket.run(t1Id, 'FIN-101', 'Prevent duplicate checkout submission on double click', p1Id, 'BUG', 'Customers clicking Pay Now twice rapidly trigger two payment intent requests.', 'The checkout submit handler lacks an in-flight lock and idempotency key propagation.', 'Button disables immediately on first click and a single payment intent is created.', 'Two POST /payments requests fire within 150ms, causing duplicate charges.', '1. Open /checkout\n2. Fill valid card details\n3. Double-click Pay Now within 200ms', JSON.stringify(['React', 'JavaScript', 'HTML', 'CSS']), 'CRITICAL', 'INTERMEDIATE', dev1Id, mgr1Id, isoOffset(2), 'IN_PROGRESS', isoOffset(-5), isoOffset(-1));
   insertTicket.run(t2Id, 'FIN-102', 'Fix responsive overflow in order summary drawer on mobile', p1Id, 'UI/UX', 'Line item SKUs overflow horizontally on 375px viewports.', 'Flex container inside OrderSummary.tsx is missing min-w-0 and truncation.', 'Long SKU labels wrap or truncate cleanly without horizontal scroll.', 'Horizontal scrollbar appears on iPhone SE / 375px screens.', '1. Set viewport to 375x667\n2. Open cart drawer with a 40-char product title', JSON.stringify(['HTML', 'CSS', 'React']), 'MEDIUM', 'BEGINNER', dev2Id, mgr1Id, isoOffset(4), 'IN_REVIEW', isoOffset(-4), isoOffset(0, -4));
-  insertTicket.run(t3Id, 'LED-201', 'Optimize monthly ledger aggregation SQL query', p2Id, 'DATABASE', 'Monthly reconciliation endpoint times out on accounts with >50k transactions.', 'Missing composite index on (account_id, posted_at) and N+1 Python loop.', 'Aggregation completes in under 250ms using a single indexed GROUP BY query.', 'Query takes 14.2 seconds and triggers 504 gateway timeout.', '1. Seed 50,000 ledger rows for account A-900\n2. GET /api/v1/ledger/monthly?account=A-900', JSON.stringify(['Python', 'SQL']), 'HIGH', 'ADVANCED', dev3Id, mgr2Id, isoOffset(-1), 'ASSIGNED', isoOffset(-6), isoOffset(-2));
-  insertTicket.run(t4Id, 'LED-202', 'Add idempotency-key header validation to settlement endpoint', p2Id, 'API', 'Settlement POST endpoint must validate UUIDv4 Idempotency-Key header.', 'Requests without a valid Idempotency-Key currently return 500 instead of 400.', 'Return HTTP 400 with clear JSON error when Idempotency-Key is missing or malformed.', 'Unhandled ValueError raises HTTP 500.', '1. POST /api/v1/settlements without Idempotency-Key header', JSON.stringify(['Python', 'SQL']), 'HIGH', 'INTERMEDIATE', dev1Id, mgr2Id, isoOffset(5), 'APPROVED', isoOffset(-7), isoOffset(-1));
+  insertTicket.run(t3Id, 'LED-201', 'Optimize monthly ledger aggregation SQL query', p2Id, 'DATABASE', 'Monthly reconciliation endpoint times out on accounts with >50k transactions.', 'Missing composite index on (account_id, posted_at) and N+1 Python loop.', 'Aggregation completes in under 250ms using a single indexed GROUP BY query.', 'Query takes 14.2 seconds and triggers 504 gateway timeout.', '1. Seed 50,000 ledger rows for account A-900\n2. GET /api/v1/ledger/monthly?account=A-900', JSON.stringify(['Python', 'SQL']), 'HIGH', 'ADVANCED', dev3Id, mgr1Id, isoOffset(-1), 'ASSIGNED', isoOffset(-6), isoOffset(-2));
+  insertTicket.run(t4Id, 'LED-202', 'Add idempotency-key header validation to settlement endpoint', p2Id, 'API', 'Settlement POST endpoint must validate UUIDv4 Idempotency-Key header.', 'Requests without a valid Idempotency-Key currently return 500 instead of 400.', 'Return HTTP 400 with clear JSON error when Idempotency-Key is missing or malformed.', 'Unhandled ValueError raises HTTP 500.', '1. POST /api/v1/settlements without Idempotency-Key header', JSON.stringify(['Python', 'SQL']), 'HIGH', 'INTERMEDIATE', dev1Id, mgr1Id, isoOffset(5), 'APPROVED', isoOffset(-7), isoOffset(-1));
   insertTicket.run(t5Id, 'POR-301', 'Implement role filter bar on audit log table', p3Id, 'FEATURE', 'Allow compliance officers to filter audit entries by actor role.', 'Audit log table currently loads all entries without role filtering.', 'Selecting a role updates the table and URL query parameters.', 'Filter dropdown is not yet implemented.', '1. Navigate to /audit\n2. Attempt to filter by role', JSON.stringify(['React', 'JavaScript', 'CSS']), 'LOW', 'BEGINNER', null, mgr1Id, isoOffset(10), 'OPEN', isoOffset(-2), isoOffset(-2));
 
   const sub1Id = newId();
@@ -306,15 +318,15 @@ function seedIfEmpty(db: DatabaseSync) {
 
   db.prepare(
     'INSERT INTO reviews (id, submission_id, ticket_id, reviewer_id, decision, feedback, reviewed_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-  ).run(newId(), sub1Id, t4Id, mgr2Id, 'APPROVED', 'Clean validation and clear HTTP 400 error payload. Approved for merge.', isoOffset(-1));
+  ).run(newId(), sub1Id, t4Id, mgr1Id, 'APPROVED', 'Clean validation and clear HTTP 400 error payload. Approved for merge.', isoOffset(-1));
 
-  createNotification(db, dev1Id, 'Ticket Assigned: FIN-101', 'Marcus Chen assigned you CRITICAL ticket FIN-101: Prevent duplicate checkout submission on double click.', 'TICKET_ASSIGNED', 'ticket', t1Id);
-  createNotification(db, mgr1Id, 'New Submission Ready for Review: FIN-102', 'Aarav Mehta submitted v1 solution for FIN-102.', 'SUBMISSION_RECEIVED', 'submission', sub2Id);
+  createNotification(db, dev1Id, 'Ticket Assigned: FIN-101', 'Sirisha assigned you CRITICAL ticket FIN-101: Prevent duplicate checkout submission on double click.', 'TICKET_ASSIGNED', 'ticket', t1Id);
+  createNotification(db, mgr1Id, 'New Submission Ready for Review: FIN-102', 'Nikhil submitted v1 solution for FIN-102.', 'SUBMISSION_RECEIVED', 'submission', sub2Id);
   createNotification(db, dev3Id, 'Ticket Overdue: LED-201', 'LED-201 (Optimize monthly ledger aggregation SQL query) has passed its deadline.', 'TICKET_OVERDUE', 'ticket', t3Id);
 
   logActivity(db, adminId, 'USER_SEEDED', 'system', null, 'Initialized FIX IT company workspace with default engineering team.');
   logActivity(db, mgr1Id, 'PROJECT_CREATED', 'project', p1Id, 'Created project FIN (FinFlow Checkout Engine).');
-  logActivity(db, mgr2Id, 'SUBMISSION_APPROVED', 'review', sub1Id, 'Approved submission v1 for LED-202 by Sai Karthik.');
+  logActivity(db, mgr1Id, 'SUBMISSION_APPROVED', 'review', sub1Id, 'Approved submission v1 for LED-202 by Rathan.');
   logActivity(db, dev2Id, 'SUBMISSION_CREATED', 'submission', sub2Id, 'Submitted solution v1 for FIN-102.');
 
   const insertSetting = db.prepare(
