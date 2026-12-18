@@ -10,6 +10,7 @@ interface DbProject {
   description: string;
   project_type: string;
   technologies: string;
+  requirements: string;
   github_url: string | null;
   docs_url: string | null;
   start_date: string | null;
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
   const id = newId();
   const now = nowIso();
   db.prepare(
-    'INSERT INTO projects (id, code, name, description, project_type, technologies, github_url, docs_url, start_date, target_date, status, manager_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    'INSERT INTO projects (id, code, name, description, project_type, technologies, requirements, github_url, docs_url, start_date, target_date, status, manager_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
   ).run(
     id,
     code,
@@ -80,6 +81,7 @@ export async function POST(req: NextRequest) {
     description,
     String(body?.project_type || 'Web Application'),
     JSON.stringify(Array.isArray(body?.technologies) ? body.technologies : []),
+    String(body?.requirements || ''),
     body?.github_url || null,
     body?.docs_url || null,
     body?.start_date || null,

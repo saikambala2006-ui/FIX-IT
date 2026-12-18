@@ -6,6 +6,14 @@ export function serializeProject(db: ReturnType<typeof getDb>, p: any) {
   const membersCount = (db.prepare('SELECT COUNT(*) as cnt FROM project_members WHERE project_id = ?').get(p.id) as { cnt: number }).cnt;
   const ticketsCount = (db.prepare('SELECT COUNT(*) as cnt FROM tickets WHERE project_id = ?').get(p.id) as { cnt: number }).cnt;
   const approvedCount = (db.prepare("SELECT COUNT(*) as cnt FROM tickets WHERE project_id = ? AND status = 'APPROVED'").get(p.id) as { cnt: number }).cnt;
+  const sourceFiles = (db.prepare('SELECT id, filename, content_type, size, uploaded_at FROM project_files WHERE project_id = ? ORDER BY uploaded_at DESC').all(p.id) as any[])
+    .map((file) => ({
+      id: file.id,
+      filename: file.filename,
+      content_type: file.content_type,
+      size: file.size,
+      uploaded_at: file.uploaded_at,
+    }));
 
   return {
     id: p.id,
@@ -14,6 +22,8 @@ export function serializeProject(db: ReturnType<typeof getDb>, p: any) {
     description: p.description,
     project_type: p.project_type,
     technologies: safeJsonParse(p.technologies, []),
+    requirements: p.requirements || '',
+    source_files: sourceFiles,
     github_url: p.github_url,
     docs_url: p.docs_url,
     start_date: p.start_date,

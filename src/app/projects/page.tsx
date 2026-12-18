@@ -32,6 +32,7 @@ export default function ProjectsPage() {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [description, setDescription] = useState('');
+  const [requirements, setRequirements] = useState('');
   const [projectType, setProjectType] = useState('Web Application');
   const [githubUrl, setGithubUrl] = useState('');
   const [docsUrl, setDocsUrl] = useState('');
@@ -87,6 +88,7 @@ export default function ProjectsPage() {
           name,
           code: code || undefined,
           description,
+          requirements,
           project_type: projectType,
           technologies: selectedTechs,
           github_url: githubUrl || null,
@@ -100,6 +102,7 @@ export default function ProjectsPage() {
       setName('');
       setCode('');
       setDescription('');
+      setRequirements('');
       setGithubUrl('');
       setDocsUrl('');
       setTargetDate('');
@@ -228,6 +231,10 @@ export default function ProjectsPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="proj-desc">Description</Label>
                 <Textarea id="proj-desc" value={description} onChange={(e) => setDescription(e.target.value)} required rows={3} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="proj-requirements">Project Requirements</Label>
+                <Textarea id="proj-requirements" value={requirements} onChange={(e) => setRequirements(e.target.value)} rows={4} placeholder="List functional and technical requirements..." />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">

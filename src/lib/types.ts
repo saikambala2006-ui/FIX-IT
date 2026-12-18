@@ -58,6 +58,8 @@ export interface Project {
   description: string;
   project_type: string;
   technologies: string[];
+  requirements?: string;
+  source_files?: ProjectSourceFile[];
   github_url?: string | null;
   docs_url?: string | null;
   start_date?: string | null;
@@ -70,6 +72,14 @@ export interface Project {
   approved_tickets_count: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface ProjectSourceFile {
+  id: string;
+  filename: string;
+  content_type?: string | null;
+  size: number;
+  uploaded_at: string;
 }
 
 export interface ProjectMember {

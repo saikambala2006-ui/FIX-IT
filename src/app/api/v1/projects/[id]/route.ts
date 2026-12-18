@@ -39,12 +39,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const body = await req.json();
   db.prepare(
-    'UPDATE projects SET name = ?, description = ?, project_type = ?, technologies = ?, github_url = ?, docs_url = ?, start_date = ?, target_date = ?, status = ?, manager_id = ?, updated_at = ? WHERE id = ?'
+    'UPDATE projects SET name = ?, description = ?, project_type = ?, technologies = ?, requirements = ?, github_url = ?, docs_url = ?, start_date = ?, target_date = ?, status = ?, manager_id = ?, updated_at = ? WHERE id = ?'
   ).run(
     body?.name ?? proj.name,
     body?.description ?? proj.description,
     body?.project_type ?? proj.project_type,
     body?.technologies !== undefined ? JSON.stringify(body.technologies) : proj.technologies,
+    body?.requirements !== undefined ? String(body.requirements) : (proj.requirements || ''),
     body?.github_url !== undefined ? body.github_url : proj.github_url,
     body?.docs_url !== undefined ? body.docs_url : proj.docs_url,
     body?.start_date !== undefined ? body.start_date : proj.start_date,

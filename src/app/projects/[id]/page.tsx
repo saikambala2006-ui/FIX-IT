@@ -9,7 +9,7 @@ import { apiFetch } from '@/lib/api';
 import { PaginatedTickets, Project, ProjectMember, ProjectStatus, Ticket, User } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, ExternalLink, Plus, Trash2, Users, Bug, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Plus, Trash2, Users, Bug, CheckCircle2, Download, Upload } from 'lucide-react';
 
 function ProjectDetailContent() {
   const { id } = useParams<{ id: string }>();
@@ -21,6 +21,7 @@ function ProjectDetailContent() {
   const [selectedDevId, setSelectedDevId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [uploadingSource, setUploadingSource] = useState(false);
 
   const canManage = user?.role === 'MANAGER' || user?.role === 'ADMIN';
 
@@ -86,6 +87,44 @@ function ProjectDetailContent() {
     }
   };
 
+  const handleSourceUpload = async (file: File | null) => {
+    if (!file) return;
+    setUploadingSource(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      await apiFetch(`/projects/${id}/source`, { method: 'POST', body: form });
+      await loadAll();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to upload source archive');
+    } finally {
+      setUploadingSource(false);
+    }
+  };
+
+  const handleSourceDownload = async (fileId: string, filename: string) => {
+    const token = localStorage.getItem('fixit-auth');
+    let bearer = '';
+    try {
+      bearer = JSON.parse(token || '{}')?.state?.token || '';
+    } catch {}
+    const res = await fetch(`/api/v1/projects/${id}/source?file_id=${encodeURIComponent(fileId)}`, {
+      headers: bearer ? { Authorization: `Bearer ${bearer}` } : {},
+    });
+    if (!res.ok) {
+      setError('Failed to download source archive');
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
   const availableDevs = allDevs.filter((d) => !members.some((m) => m.user_id === d.id));
 
   return (
@@ -131,6 +170,13 @@ function ProjectDetailContent() {
 
               <p className="text-sm text-muted-foreground">{project.description}</p>
 
+              {project.requirements && (
+                <div className="rounded-lg border border-border bg-muted/20 p-3">
+                  <p className="text-xs font-semibold mb-1">Project Requirements</p>
+                  <p className="text-xs text-muted-foreground whitespace-pre-wrap">{project.requirements}</p>
+                </div>
+              )}
+
               <div className="flex flex-wrap gap-1.5">
                 {project.technologies.map((t) => (
                   <Badge key={t} variant="outline" className="text-xs font-mono">{t}</Badge>
@@ -167,6 +213,42 @@ function ProjectDetailContent() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div className="rounded-xl border border-border bg-card p-5 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base font-semibold">Project Source Files</h2>
+                {canManage && (
+                  <label className="inline-flex items-center gap-1.5 h-8 rounded-md border border-input px-3 text-xs cursor-pointer hover:bg-muted">
+                    <Upload className="w-3.5 h-3.5" />
+                    {uploadingSource ? 'Uploading...' : 'Upload ZIP'}
+                    <input
+                      className="hidden"
+                      type="file"
+                      accept=".zip,application/zip"
+                      disabled={uploadingSource}
+                      onChange={(e) => handleSourceUpload(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                )}
+              </div>
+              {project.source_files?.length ? (
+                <div className="divide-y divide-border">
+                  {project.source_files.map((file) => (
+                    <div key={file.id} className="py-2 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium truncate">{file.filename}</p>
+                        <p className="text-[10px] text-muted-foreground">{Math.ceil(file.size / 1024)} KB</p>
+                      </div>
+                      <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => handleSourceDownload(file.id, file.filename)}>
+                        <Download className="w-3 h-3 mr-1" /> Download
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No source archives uploaded.</p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

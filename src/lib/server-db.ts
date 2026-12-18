@@ -173,7 +173,24 @@ export function getDb(): DatabaseSync {
       description TEXT,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS project_files (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      filename TEXT NOT NULL,
+      stored_name TEXT NOT NULL,
+      content_type TEXT,
+      size INTEGER NOT NULL,
+      uploaded_by_id TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      uploaded_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_project_files_project ON project_files(project_id);
   `);
+
+  const projectColumns = db.prepare('PRAGMA table_info(projects)').all() as Array<{ name: string }>;
+  if (!projectColumns.some((column) => column.name === 'requirements')) {
+    db.exec("ALTER TABLE projects ADD COLUMN requirements TEXT NOT NULL DEFAULT '';");
+  }
 
   if (SHOULD_SEED) {
     seedIfEmpty(db);
