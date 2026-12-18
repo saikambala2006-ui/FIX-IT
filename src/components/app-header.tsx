@@ -13,6 +13,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -187,18 +188,20 @@ export function AppHeader() {
               <ChevronDown className="w-3 h-3 text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 p-1 border border-border shadow-md">
-              <DropdownMenuLabel className="p-2">
-                <p className="text-xs font-semibold leading-none">{user?.name}</p>
-                <p className="text-[11px] text-muted-foreground leading-none mt-1">{user?.email}</p>
-                <div className="flex items-center gap-1.5 mt-2">
-                  <Badge variant="outline" className="text-[10px] py-0 uppercase font-mono">
-                    {user?.role}
-                  </Badge>
-                  {user?.job_title && (
-                    <span className="text-[10px] text-muted-foreground truncate">{user.job_title}</span>
-                  )}
-                </div>
-              </DropdownMenuLabel>
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="p-2">
+                  <p className="text-xs font-semibold leading-none">{user?.name}</p>
+                  <p className="text-[11px] text-muted-foreground leading-none mt-1">{user?.email}</p>
+                  <div className="flex items-center gap-1.5 mt-2">
+                    <Badge variant="outline" className="text-[10px] py-0 uppercase font-mono">
+                      {user?.role}
+                    </Badge>
+                    {user?.job_title && (
+                      <span className="text-[10px] text-muted-foreground truncate">{user.job_title}</span>
+                    )}
+                  </div>
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => router.push('/dashboard')} className="cursor-pointer text-xs">
                 <Laptop className="w-3.5 h-3.5 mr-2" />
