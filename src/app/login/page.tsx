@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -35,7 +34,7 @@ export default function LoginPage() {
       {/* Left Panel */}
       <div className="hidden lg:flex lg:w-1/2 bg-[#0a241b] text-[#f2f5f3] items-center justify-center p-12">
         <div className="max-w-md">
-          <Image src="/a_minimalist_vector_style_logo_image_a_clean_cen.png" alt="" width={48} height={48} className="w-12 h-12 object-contain mb-8" />
+          <div className="w-12 h-12 mb-8" aria-hidden="true" />
           <h2 className="text-3xl font-bold tracking-tight mb-4">
             Ship reliable software.<br />Manage every fix.
           </h2>
@@ -58,7 +57,7 @@ export default function LoginPage() {
         </div>
         <div className="w-full max-w-sm">
           <Link href="/" className="flex items-center gap-2 mb-8 lg:hidden">
-            <Image src="/a_minimalist_vector_style_logo_image_a_clean_cen.png" alt="" width={32} height={32} className="w-8 h-8 object-contain" />
+            <div className="w-8 h-8 shrink-0" aria-hidden="true" />
             <span className="font-semibold text-lg">FIX IT</span>
           </Link>
 

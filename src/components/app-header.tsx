@@ -7,7 +7,6 @@ import { useAuthStore, useNotificationStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ThemeToggle } from '@/components/theme-toggle';
-import Image from 'next/image';
 import {
   Bell, User as UserIcon,
   LogOut, ChevronDown, Menu, Laptop, Settings
@@ -82,7 +81,7 @@ export function AppHeader() {
         {/* Left: Brand & Nav Links */}
         <div className="flex items-center gap-6">
           <Link href="/dashboard" className="flex items-center gap-2.5 font-bold tracking-tight">
-            <Image src="/a_minimalist_vector_style_logo_image_a_clean_cen.png" alt="" width={32} height={32} className="w-8 h-8 object-contain" />
+            <div className="w-8 h-8 shrink-0" aria-hidden="true" />
             <span className="text-base font-semibold tracking-tight">FIX IT</span>
           </Link>
 
@@ -239,7 +238,7 @@ export function AppHeader() {
             <SheetContent side="right" className="w-72 p-6 border-l border-border bg-background">
               <SheetHeader className="mb-6 text-left">
                 <SheetTitle className="flex items-center gap-2">
-                  <Image src="/a_minimalist_vector_style_logo_image_a_clean_cen.png" alt="" width={28} height={28} className="w-7 h-7 object-contain" />
+                  <div className="w-7 h-7 shrink-0" aria-hidden="true" />
                   <span>FIX IT Menu</span>
                 </SheetTitle>
               </SheetHeader>

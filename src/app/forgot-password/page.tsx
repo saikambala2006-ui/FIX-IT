@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,7 +33,7 @@ export default function ForgotPasswordPage() {
           Back to sign in
         </Link>
 
-        <Image src="/a_minimalist_vector_style_logo_image_a_clean_cen.png" alt="" width={40} height={40} className="w-10 h-10 object-contain mb-6" />
+        <div className="w-10 h-10 mb-6" aria-hidden="true" />
 
         {!submitted ? (
           <>
