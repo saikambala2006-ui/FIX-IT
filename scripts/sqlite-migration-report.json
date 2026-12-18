@@ -1,0 +1,18 @@
+{
+  "database": "fixit.db",
+  "mode": "read-only inspection",
+  "tables": ["activity_logs", "app_settings", "notifications", "project_files", "project_members", "projects", "reviews", "submissions", "tickets", "users"],
+  "row_counts": {
+    "activity_logs": 56,
+    "app_settings": 3,
+    "notifications": 1,
+    "project_files": 0,
+    "project_members": 1,
+    "projects": 1,
+    "reviews": 0,
+    "submissions": 0,
+    "tickets": 0,
+    "users": 7
+  },
+  "plan": "Copy rows with explicit column mapping and upsert/ID conflict policy in an external maintenance job; do not automatically delete or overwrite PostgreSQL rows. SQLite integers for is_active/is_read must map to PostgreSQL booleans; JSON text columns remain text; verify foreign-key order: users, projects, project_members, tickets, submissions, reviews, notifications, activity_logs, app_settings, project_files."
+}

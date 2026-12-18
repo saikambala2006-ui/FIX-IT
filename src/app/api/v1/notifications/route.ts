@@ -3,13 +3,11 @@ import { authenticateRequest } from '@/lib/server-auth';
 import { getDb } from '@/lib/server-db';
 
 export async function GET(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
 
-  const db = getDb();
-  const rows = db
-    .prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 50')
-    .all(auth.user.id) as any[];
+  const db = await getDb();
+  const rows = (await db.query('SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50', [auth.user.id])).rows as any[];
 
   return NextResponse.json(
     rows.map((n) => ({

@@ -3,25 +3,25 @@ import { authenticateRequest, DbUser, requireRole, serializeUser } from '@/lib/s
 import { createNotification, getDb, logActivity, newId, nowIso } from '@/lib/server-db';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const { id } = await params;
-  const db = getDb();
+  const db = await getDb();
 
-  const proj = db.prepare('SELECT * FROM projects WHERE id = ?').get(id) as any;
+  const proj = (await db.query("SELECT * FROM projects WHERE id = $1", [id])).rows[0] as any;
   if (!proj) return NextResponse.json({ detail: 'Project not found' }, { status: 404 });
 
   if (auth.user.role === 'MANAGER' && proj.manager_id !== auth.user.id) {
     return NextResponse.json({ detail: 'You do not manage this project' }, { status: 403 });
   }
   if (auth.user.role === 'DEVELOPER') {
-    const m = db.prepare('SELECT id FROM project_members WHERE project_id = ? AND user_id = ?').get(id, auth.user.id);
+    const m = (await db.query("SELECT id FROM project_members WHERE project_id = $1 AND user_id = $2", [id, auth.user.id])).rows[0];
     if (!m) return NextResponse.json({ detail: 'You are not assigned to this project' }, { status: 403 });
   }
 
-  const rows = db.prepare('SELECT * FROM project_members WHERE project_id = ?').all(id) as any[];
-  const result = rows.map((r) => {
-    const u = db.prepare('SELECT * FROM users WHERE id = ?').get(r.user_id) as unknown as DbUser;
+  const rows = (await db.query("SELECT * FROM project_members WHERE project_id = $1", [id])).rows as any[];
+  const result = await Promise.all(rows.map(async (r) => {
+    const u = (await db.query("SELECT * FROM users WHERE id = $1", [r.user_id])).rows[0] as unknown as DbUser;
     return {
       id: r.id,
       project_id: r.project_id,
@@ -30,19 +30,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       added_at: r.added_at,
       user: serializeUser(u),
     };
-  });
+  }));
   return NextResponse.json(result);
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const forbidden = requireRole(auth.user, ['MANAGER', 'ADMIN']);
   if (forbidden) return forbidden;
 
   const { id } = await params;
-  const db = getDb();
-  const proj = db.prepare('SELECT * FROM projects WHERE id = ?').get(id) as any;
+  const db = await getDb();
+  const proj = (await db.query("SELECT * FROM projects WHERE id = $1", [id])).rows[0] as any;
   if (!proj) return NextResponse.json({ detail: 'Project not found' }, { status: 404 });
   if (auth.user.role === 'MANAGER' && proj.manager_id !== auth.user.id) {
     return NextResponse.json({ detail: 'You do not manage this project' }, { status: 403 });
@@ -52,24 +52,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const userId = String(body?.user_id || '');
   const roleInProject = String(body?.role_in_project || 'Developer');
 
-  const target = db.prepare("SELECT * FROM users WHERE id = ? AND role = 'DEVELOPER' AND is_active = 1").get(userId) as unknown as DbUser | undefined;
+  const target = (await db.query("SELECT * FROM users WHERE id = $1 AND role = 'DEVELOPER' AND is_active = true", [userId])).rows[0] as unknown as DbUser | undefined;
   if (!target) return NextResponse.json({ detail: 'Active developer not found' }, { status: 404 });
 
-  const existing = db.prepare('SELECT id FROM project_members WHERE project_id = ? AND user_id = ?').get(id, userId);
+  const existing = (await db.query("SELECT id FROM project_members WHERE project_id = $1 AND user_id = $2", [id, userId])).rows[0];
   if (existing) return NextResponse.json({ detail: 'User is already a member of this project' }, { status: 409 });
 
   const memberId = newId();
   const now = nowIso();
-  db.prepare('INSERT INTO project_members (id, project_id, user_id, role_in_project, added_at) VALUES (?, ?, ?, ?, ?)').run(
-    memberId,
-    id,
-    userId,
-    roleInProject,
-    now
-  );
+  await db.query('INSERT INTO project_members (id,project_id,user_id,role_in_project,added_at) VALUES ($1,$2,$3,$4,$5)',[memberId,id,userId,roleInProject,now]);
 
-  createNotification(db, userId, `Added to Project: ${proj.name}`, `${auth.user.name} added you to project ${proj.code} (${proj.name}).`, 'PROJECT_MEMBER_ADDED', 'project', id);
-  logActivity(db, auth.user.id, 'MEMBER_ADDED', 'project', id, `Added ${target.name} to ${proj.code}.`);
+  await createNotification(db, userId, `Added to Project: ${proj.name}`, `${auth.user.name} added you to project ${proj.code} (${proj.name}).`, 'PROJECT_MEMBER_ADDED', 'project', id);
+  await logActivity(db, auth.user.id, 'MEMBER_ADDED', 'project', id, `Added ${target.name} to ${proj.code}.`);
 
   return NextResponse.json(
     {
@@ -85,7 +79,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const forbidden = requireRole(auth.user, ['MANAGER', 'ADMIN']);
   if (forbidden) return forbidden;
@@ -95,14 +89,14 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const userId = searchParams.get('user_id');
   if (!userId) return NextResponse.json({ detail: 'user_id is required' }, { status: 400 });
 
-  const db = getDb();
-  const proj = db.prepare('SELECT * FROM projects WHERE id = ?').get(id) as any;
+  const db = await getDb();
+  const proj = (await db.query("SELECT * FROM projects WHERE id = $1", [id])).rows[0] as any;
   if (!proj) return NextResponse.json({ detail: 'Project not found' }, { status: 404 });
   if (auth.user.role === 'MANAGER' && proj.manager_id !== auth.user.id) {
     return NextResponse.json({ detail: 'You do not manage this project' }, { status: 403 });
   }
 
-  db.prepare('DELETE FROM project_members WHERE project_id = ? AND user_id = ?').run(id, userId);
-  logActivity(db, auth.user.id, 'MEMBER_REMOVED', 'project', id, `Removed member ${userId} from ${proj.code}.`);
+  await db.query("DELETE FROM project_members WHERE project_id = $1 AND user_id = $2", [id, userId]);
+  await logActivity(db, auth.user.id, 'MEMBER_REMOVED', 'project', id, `Removed member ${userId} from ${proj.code}.`);
   return new NextResponse(null, { status: 204 });
 }

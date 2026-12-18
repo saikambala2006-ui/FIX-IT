@@ -3,12 +3,12 @@ import { authenticateRequest, requireRole } from '@/lib/server-auth';
 import { getDb } from '@/lib/server-db';
 
 export async function GET(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const forbidden = requireRole(auth.user, ['MANAGER', 'ADMIN']);
   if (forbidden) return forbidden;
 
-  const db = getDb();
+  const db = await getDb();
   const nowMs = Date.now();
 
   let projects: any[] = [];
@@ -16,19 +16,19 @@ export async function GET(req: NextRequest) {
   let developers: any[] = [];
 
   if (auth.user.role === 'ADMIN') {
-    projects = db.prepare('SELECT * FROM projects').all() as any[];
-    tickets = db.prepare('SELECT * FROM tickets').all() as any[];
-    developers = db.prepare("SELECT * FROM users WHERE role = 'DEVELOPER'").all() as any[];
+    projects = (await db.query("SELECT * FROM projects")).rows as any[];
+    tickets = (await db.query("SELECT * FROM tickets")).rows as any[];
+    developers = (await db.query("SELECT * FROM users WHERE role = 'DEVELOPER'")).rows as any[];
   } else {
-    projects = db.prepare('SELECT * FROM projects WHERE manager_id = ?').all(auth.user.id) as any[];
+    projects = (await db.query("SELECT * FROM projects WHERE manager_id = $1", [auth.user.id])).rows as any[];
     const pIds = new Set(projects.map((p) => p.id));
-    tickets = (db.prepare('SELECT * FROM tickets').all() as any[]).filter((t) => pIds.has(t.project_id));
+    tickets = ((await db.query("SELECT * FROM tickets")).rows as any[]).filter((t) => pIds.has(t.project_id));
     const devIds = new Set(tickets.map((t) => t.assigned_developer_id).filter(Boolean));
-    developers = (db.prepare("SELECT * FROM users WHERE role = 'DEVELOPER'").all() as any[]).filter((d) => devIds.has(d.id));
+    developers = ((await db.query("SELECT * FROM users WHERE role = 'DEVELOPER'")).rows as any[]).filter((d) => devIds.has(d.id));
   }
 
   const ticketIds = new Set(tickets.map((t) => t.id));
-  const reviews = (db.prepare('SELECT * FROM reviews').all() as any[]).filter((r) => ticketIds.has(r.ticket_id));
+  const reviews = ((await db.query("SELECT * FROM reviews", [])).rows as any[]).filter((r) => ticketIds.has(r.ticket_id));
 
   const byCategory: Record<string, number> = {};
   const byPriority: Record<string, number> = {};

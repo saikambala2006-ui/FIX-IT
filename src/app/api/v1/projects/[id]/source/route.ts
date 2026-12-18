@@ -4,33 +4,34 @@ import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateRequest } from '@/lib/server-auth';
 import { getDb, logActivity, newId, nowIso } from '@/lib/server-db';
+import type { Pool } from 'pg';
 
 const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 
-function canAccessProject(authUser: any, db: ReturnType<typeof getDb>, projectId: string, project: any) {
+async function canAccessProject(authUser: any, db: Pool, projectId: string, project: any) {
   if (authUser.role === 'ADMIN') return true;
   if (authUser.role === 'MANAGER') return project.manager_id === authUser.id;
-  return !!db.prepare('SELECT id FROM project_members WHERE project_id = ? AND user_id = ?').get(projectId, authUser.id);
+  return !!(await db.query("SELECT id FROM project_members WHERE project_id = $1 AND user_id = $2", [projectId, authUser.id])).rows[0];
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const { id } = await params;
-  const db = getDb();
-  const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(id) as any;
+  const db = await getDb();
+  const project = (await db.query("SELECT * FROM projects WHERE id = $1", [id])).rows[0] as any;
   if (!project) return NextResponse.json({ detail: 'Project not found' }, { status: 404 });
-  if (!canAccessProject(auth.user, db, id, project)) {
+  if (!(await canAccessProject(auth.user, db, id, project))) {
     return NextResponse.json({ detail: 'You do not have access to this project' }, { status: 403 });
   }
 
   const fileId = new URL(req.url).searchParams.get('file_id');
   if (!fileId) {
-    const files = db.prepare('SELECT id, filename, content_type, size, uploaded_at FROM project_files WHERE project_id = ? ORDER BY uploaded_at DESC').all(id);
+    const files = (await db.query("SELECT id, filename, content_type, size, uploaded_at FROM project_files WHERE project_id = $1 ORDER BY uploaded_at DESC", [id])).rows;
     return NextResponse.json(files);
   }
 
-  const file = db.prepare('SELECT * FROM project_files WHERE id = ? AND project_id = ?').get(fileId, id) as any;
+  const file = (await db.query("SELECT * FROM project_files WHERE id = $1 AND project_id = $2", [fileId, id])).rows[0] as any;
   if (!file) return NextResponse.json({ detail: 'Source file not found' }, { status: 404 });
   const filePath = path.join(process.cwd(), 'uploads', 'projects', id, file.stored_name);
   if (!fs.existsSync(filePath)) return NextResponse.json({ detail: 'Stored source file not found' }, { status: 404 });
@@ -44,15 +45,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   if (auth.user.role !== 'MANAGER' && auth.user.role !== 'ADMIN') {
     return NextResponse.json({ detail: 'Only managers or admins can upload project sources' }, { status: 403 });
   }
 
   const { id } = await params;
-  const db = getDb();
-  const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(id) as any;
+  const db = await getDb();
+  const project = (await db.query("SELECT * FROM projects WHERE id = $1", [id])).rows[0] as any;
   if (!project) return NextResponse.json({ detail: 'Project not found' }, { status: 404 });
   if (auth.user.role === 'MANAGER' && project.manager_id !== auth.user.id) {
     return NextResponse.json({ detail: 'You do not manage this project' }, { status: 403 });
@@ -77,10 +78,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const fileId = newId();
   const now = nowIso();
-  db.prepare(
-    'INSERT INTO project_files (id, project_id, filename, stored_name, content_type, size, uploaded_by_id, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-  ).run(fileId, id, file.name, storedName, file.type || 'application/zip', data.byteLength, auth.user.id, now);
-  logActivity(db, auth.user.id, 'PROJECT_SOURCE_UPLOADED', 'project', id, `${auth.user.name} uploaded source archive ${file.name}.`);
+  await db.query("INSERT INTO project_files (id, project_id, filename, stored_name, content_type, size, uploaded_by_id, uploaded_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)", [fileId, id, file.name, storedName, file.type || 'application/zip', data.byteLength, auth.user.id, now]);
+  await logActivity(db, auth.user.id, 'PROJECT_SOURCE_UPLOADED', 'project', id, `${auth.user.name} uploaded source archive ${file.name}.`);
 
   return NextResponse.json({
     id: fileId,

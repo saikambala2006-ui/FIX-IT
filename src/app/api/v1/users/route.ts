@@ -3,7 +3,7 @@ import { authenticateRequest, DbUser, requireRole, serializeUser } from '@/lib/s
 import { getDb, hashPassword, logActivity, newId, nowIso } from '@/lib/server-db';
 
 export async function GET(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const forbidden = requireRole(auth.user, ['ADMIN']);
   if (forbidden) return forbidden;
@@ -12,8 +12,8 @@ export async function GET(req: NextRequest) {
   const role = searchParams.get('role');
   const search = searchParams.get('search')?.toLowerCase().trim();
 
-  const db = getDb();
-  let rows = db.prepare('SELECT * FROM users ORDER BY created_at DESC').all() as unknown as DbUser[];
+  const db = await getDb();
+  let rows = (await db.query('SELECT * FROM users ORDER BY created_at DESC')).rows as unknown as DbUser[];
   if (role) rows = rows.filter((u) => u.role === role);
   if (search) rows = rows.filter((u) => u.name.toLowerCase().includes(search) || u.email.toLowerCase().includes(search));
 
@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const forbidden = requireRole(auth.user, ['ADMIN']);
   if (forbidden) return forbidden;
@@ -41,19 +41,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ detail: 'Invalid role' }, { status: 400 });
   }
 
-  const db = getDb();
-  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
-  if (existing) {
+  const db = await getDb();
+  const existing = await db.query('SELECT id FROM users WHERE email = $1', [email]);
+  if (existing.rows[0]) {
     return NextResponse.json({ detail: 'A user with this email already exists' }, { status: 409 });
   }
 
   const id = newId();
   const now = nowIso();
-  db.prepare(
-    'INSERT INTO users (id, name, email, password_hash, role, job_title, technologies, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)'
-  ).run(id, name, email, hashPassword(password), role, jobTitle, JSON.stringify(technologies), now, now);
+  await db.query(
+    'INSERT INTO users (id,name,email,password_hash,role,job_title,technologies,is_active,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,true,$8,$9)',
+    [id,name,email,hashPassword(password),role,jobTitle,JSON.stringify(technologies),now,now]
+  );
 
-  logActivity(db, auth.user.id, 'USER_CREATED', 'user', id, `Admin ${auth.user.name} created ${role} account for ${name} (${email}).`);
-  const created = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as DbUser;
+  await logActivity(db, auth.user.id, 'USER_CREATED', 'user', id, `Admin ${auth.user.name} created ${role} account for ${name} (${email}).`);
+  const created = (await db.query('SELECT * FROM users WHERE id = $1', [id])).rows[0] as unknown as DbUser;
   return NextResponse.json(serializeUser(created), { status: 201 });
 }

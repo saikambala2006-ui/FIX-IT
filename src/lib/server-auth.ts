@@ -13,7 +13,7 @@ export interface DbUser {
   role: 'ADMIN' | 'MANAGER' | 'DEVELOPER';
   job_title: string | null;
   technologies: string;
-  is_active: number;
+  is_active: boolean | number;
   created_at: string;
   updated_at: string;
   last_active_at: string | null;
@@ -89,7 +89,7 @@ export function verifyJwt(token: string): { sub: string; role: string } | null {
   }
 }
 
-export function authenticateRequest(req: NextRequest): { user: DbUser } | { error: NextResponse } {
+export async function authenticateRequest(req: NextRequest): Promise<{ user: DbUser } | { error: NextResponse }> {
   const authHeader = req.headers.get('authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return { error: NextResponse.json({ detail: 'Authentication required' }, { status: 401 }) };
@@ -99,8 +99,9 @@ export function authenticateRequest(req: NextRequest): { user: DbUser } | { erro
   if (!payload) {
     return { error: NextResponse.json({ detail: 'Invalid or expired authentication token' }, { status: 401 }) };
   }
-  const db = getDb();
-  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(payload.sub) as DbUser | undefined;
+  const db = await getDb();
+  const { rows } = await db.query('SELECT * FROM users WHERE id = $1', [payload.sub]);
+  const user = rows[0] as DbUser | undefined;
   if (!user) {
     return { error: NextResponse.json({ detail: 'User not found' }, { status: 401 }) };
   }

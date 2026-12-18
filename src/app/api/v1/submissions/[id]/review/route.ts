@@ -4,24 +4,24 @@ import { createNotification, getDb, logActivity, newId, nowIso } from '@/lib/ser
 import { serializeSubmission } from '@/lib/server-serializers';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const forbidden = requireRole(auth.user, ['MANAGER', 'ADMIN']);
   if (forbidden) return forbidden;
 
   const { id: submissionId } = await params;
-  const db = getDb();
-  const sub = db.prepare('SELECT * FROM submissions WHERE id = ?').get(submissionId) as any;
+  const db = await getDb();
+  const sub = (await db.query("SELECT * FROM submissions WHERE id = $1", [submissionId])).rows[0] as any;
   if (!sub) return NextResponse.json({ detail: 'Submission not found' }, { status: 404 });
 
   if (sub.developer_id === auth.user.id) {
     return NextResponse.json({ detail: 'You cannot review your own submission' }, { status: 403 });
   }
 
-  const ticket = db.prepare('SELECT * FROM tickets WHERE id = ?').get(sub.ticket_id) as any;
+  const ticket = (await db.query("SELECT * FROM tickets WHERE id = $1", [sub.ticket_id])).rows[0] as any;
   if (!ticket) return NextResponse.json({ detail: 'Associated ticket not found' }, { status: 404 });
 
-  const proj = db.prepare('SELECT manager_id FROM projects WHERE id = ?').get(ticket.project_id) as any;
+  const proj = (await db.query("SELECT manager_id FROM projects WHERE id = $1", [ticket.project_id])).rows[0] as any;
   if (auth.user.role === 'MANAGER' && proj?.manager_id !== auth.user.id) {
     return NextResponse.json({ detail: 'You cannot review submissions belonging to a project you do not manage' }, { status: 403 });
   }
@@ -43,14 +43,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const now = nowIso();
   const reviewId = newId();
-  db.prepare(
-    'INSERT INTO reviews (id, submission_id, ticket_id, reviewer_id, decision, feedback, reviewed_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-  ).run(reviewId, submissionId, ticket.id, auth.user.id, decision, feedback, now);
+  await db.query("INSERT INTO reviews (id, submission_id, ticket_id, reviewer_id, decision, feedback, reviewed_at) VALUES ($1, $2, $3, $4, $5, $6, $7)", [reviewId, submissionId, ticket.id, auth.user.id, decision, feedback, now]);
 
   if (decision === 'APPROVED') {
-    db.prepare("UPDATE submissions SET status = 'APPROVED' WHERE id = ?").run(submissionId);
-    db.prepare("UPDATE tickets SET status = 'APPROVED', updated_at = ? WHERE id = ?").run(now, ticket.id);
-    createNotification(
+    await db.query("UPDATE submissions SET status = 'APPROVED' WHERE id = $1", [submissionId]);
+    await db.query("UPDATE tickets SET status = 'APPROVED', updated_at = $1 WHERE id = $2", [now, ticket.id]);
+    await createNotification(
       db,
       sub.developer_id,
       `Submission Approved: ${ticket.ticket_key}`,
@@ -59,11 +57,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       'ticket',
       ticket.id
     );
-    logActivity(db, auth.user.id, 'SUBMISSION_APPROVED', 'review', reviewId, `${auth.user.name} approved v${sub.version} for ${ticket.ticket_key}.`);
+    await logActivity(db, auth.user.id, 'SUBMISSION_APPROVED', 'review', reviewId, `${auth.user.name} approved v${sub.version} for ${ticket.ticket_key}.`);
   } else {
-    db.prepare("UPDATE submissions SET status = 'REJECTED' WHERE id = ?").run(submissionId);
-    db.prepare("UPDATE tickets SET status = 'IN_PROGRESS', updated_at = ? WHERE id = ?").run(now, ticket.id);
-    createNotification(
+    await db.query("UPDATE submissions SET status = 'REJECTED' WHERE id = $1", [submissionId]);
+    await db.query("UPDATE tickets SET status = 'IN_PROGRESS', updated_at = $1 WHERE id = $2", [now, ticket.id]);
+    await createNotification(
       db,
       sub.developer_id,
       `Submission Rejected: ${ticket.ticket_key}`,
@@ -72,9 +70,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       'ticket',
       ticket.id
     );
-    logActivity(db, auth.user.id, 'SUBMISSION_REJECTED', 'review', reviewId, `${auth.user.name} rejected v${sub.version} for ${ticket.ticket_key}.`);
+    await logActivity(db, auth.user.id, 'SUBMISSION_REJECTED', 'review', reviewId, `${auth.user.name} rejected v${sub.version} for ${ticket.ticket_key}.`);
   }
 
-  const updated = db.prepare('SELECT * FROM submissions WHERE id = ?').get(submissionId) as any;
-  return NextResponse.json(serializeSubmission(db, updated));
+  const updated = (await db.query("SELECT * FROM submissions WHERE id = $1", [submissionId])).rows[0] as any;
+  return NextResponse.json(await serializeSubmission(db, updated));
 }

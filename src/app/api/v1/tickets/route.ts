@@ -4,7 +4,7 @@ import { createNotification, getDb, logActivity, newId, nowIso } from '@/lib/ser
 import { serializeTicket } from '@/lib/server-serializers';
 
 export async function GET(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
 
   const { searchParams } = new URL(req.url);
@@ -19,17 +19,17 @@ export async function GET(req: NextRequest) {
   const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
   const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get('page_size') || '10', 10)));
 
-  const db = getDb();
-  let rows = db.prepare('SELECT * FROM tickets ORDER BY created_at DESC').all() as any[];
+  const db = await getDb();
+  let rows = (await db.query("SELECT * FROM tickets ORDER BY created_at DESC", [])).rows as any[];
 
   if (auth.user.role === 'MANAGER') {
     const managedIds = new Set(
-      (db.prepare('SELECT id FROM projects WHERE manager_id = ?').all(auth.user.id) as any[]).map((p) => p.id)
+      ((await db.query("SELECT id FROM projects WHERE manager_id = $1", [auth.user.id])).rows as any[]).map((p) => p.id)
     );
     rows = rows.filter((t) => managedIds.has(t.project_id));
   } else if (auth.user.role === 'DEVELOPER') {
     const memberProjIds = new Set(
-      (db.prepare('SELECT project_id FROM project_members WHERE user_id = ?').all(auth.user.id) as any[]).map(
+      ((await db.query("SELECT project_id FROM project_members WHERE user_id = $1", [auth.user.id])).rows as any[]).map(
         (m) => m.project_id
       )
     );
@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
   const pageItems = rows.slice(offset, offset + pageSize);
 
   return NextResponse.json({
-    items: pageItems.map((t) => serializeTicket(db, t)),
+    items: await Promise.all(pageItems.map((t) => serializeTicket(db, t))),
     total,
     page,
     page_size: pageSize,
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const forbidden = requireRole(auth.user, ['MANAGER', 'ADMIN']);
   if (forbidden) return forbidden;
@@ -87,8 +87,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ detail: 'Title and project_id are required' }, { status: 400 });
   }
 
-  const db = getDb();
-  const proj = db.prepare('SELECT * FROM projects WHERE id = ?').get(projectId) as any;
+  const db = await getDb();
+  const proj = (await db.query("SELECT * FROM projects WHERE id = $1", [projectId])).rows[0] as any;
   if (!proj) return NextResponse.json({ detail: 'Project not found' }, { status: 404 });
   if (auth.user.role === 'MANAGER' && proj.manager_id !== auth.user.id) {
     return NextResponse.json({ detail: 'You do not manage this project' }, { status: 403 });
@@ -96,24 +96,18 @@ export async function POST(req: NextRequest) {
 
   let assignedDevId: string | null = body?.assigned_developer_id || null;
   if (assignedDevId) {
-    const dev = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'DEVELOPER' AND is_active = 1").get(assignedDevId);
+    const dev = (await db.query("SELECT id FROM users WHERE id = $1 AND role = 'DEVELOPER' AND is_active = true",[assignedDevId])).rows[0];
     if (!dev) return NextResponse.json({ detail: 'Assigned developer not found or inactive' }, { status: 400 });
-    const isMember = db.prepare('SELECT id FROM project_members WHERE project_id = ? AND user_id = ?').get(projectId, assignedDevId);
+    const isMember = (await db.query("SELECT id FROM project_members WHERE project_id = $1 AND user_id = $2", [projectId, assignedDevId])).rows[0];
     if (!isMember) {
-      db.prepare('INSERT INTO project_members (id, project_id, user_id, role_in_project, added_at) VALUES (?, ?, ?, ?, ?)').run(
-        newId(),
-        projectId,
-        assignedDevId,
-        'Developer',
-        nowIso()
-      );
+      await db.query('INSERT INTO project_members (id,project_id,user_id,role_in_project,added_at) VALUES ($1,$2,$3,$4,$5)',[newId(),projectId,assignedDevId,'Developer',nowIso()]);
     }
   }
 
-  const count = (db.prepare('SELECT COUNT(*) as cnt FROM tickets WHERE project_id = ?').get(projectId) as { cnt: number }).cnt;
+  const count = ((await db.query("SELECT COUNT(*) as cnt FROM tickets WHERE project_id = $1", [projectId])).rows[0] as { cnt: number }).cnt;
   let seq = 101 + count;
   let ticketKey = `${proj.code}-${seq}`;
-  while (db.prepare('SELECT id FROM tickets WHERE ticket_key = ?').get(ticketKey)) {
+  while ((await db.query("SELECT id FROM tickets WHERE ticket_key = $1", [ticketKey])).rows[0]) {
     ticketKey = `${proj.code}-${++seq}`;
   }
 
@@ -121,32 +115,11 @@ export async function POST(req: NextRequest) {
   const now = nowIso();
   const initialStatus = assignedDevId ? 'ASSIGNED' : 'OPEN';
 
-  db.prepare(
-    'INSERT INTO tickets (id, ticket_key, title, project_id, category, description, problem_statement, expected_behaviour, actual_behaviour, reproduction_steps, technologies, priority, difficulty, assigned_developer_id, created_by_id, deadline, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-  ).run(
-    id,
-    ticketKey,
-    title,
-    projectId,
-    body?.category || 'BUG',
-    String(body?.description || title),
-    String(body?.problem_statement || body?.description || title),
-    String(body?.expected_behaviour || 'System behaves as specified.'),
-    String(body?.actual_behaviour || 'Unexpected behaviour observed.'),
-    String(body?.reproduction_steps || '1. Reproduce issue in target environment.'),
-    JSON.stringify(Array.isArray(body?.technologies) ? body.technologies : []),
-    body?.priority || 'MEDIUM',
-    body?.difficulty || 'INTERMEDIATE',
-    assignedDevId,
-    auth.user.id,
-    body?.deadline || null,
-    initialStatus,
-    now,
-    now
-  );
+  await db.query('INSERT INTO tickets (id,ticket_key,title,project_id,category,description,problem_statement,expected_behaviour,actual_behaviour,reproduction_steps,technologies,priority,difficulty,assigned_developer_id,created_by_id,deadline,status,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)',
+    [id,ticketKey,title,projectId,body?.category||'BUG',String(body?.description||title),String(body?.problem_statement||body?.description||title),String(body?.expected_behaviour||'System behaves as specified.'),String(body?.actual_behaviour||'Unexpected behaviour observed.'),String(body?.reproduction_steps||'1. Reproduce issue in target environment.'),JSON.stringify(Array.isArray(body?.technologies)?body.technologies:[]),body?.priority||'MEDIUM',body?.difficulty||'INTERMEDIATE',assignedDevId,auth.user.id,body?.deadline||null,initialStatus,now,now]);
 
   if (assignedDevId) {
-    createNotification(
+    await createNotification(
       db,
       assignedDevId,
       `Ticket Assigned: ${ticketKey}`,
@@ -156,8 +129,8 @@ export async function POST(req: NextRequest) {
       id
     );
   }
-  logActivity(db, auth.user.id, 'TICKET_CREATED', 'ticket', id, `${auth.user.name} created ticket ${ticketKey} (${title}).`);
+  await logActivity(db, auth.user.id, 'TICKET_CREATED', 'ticket', id, `${auth.user.name} created ticket ${ticketKey} (${title}).`);
 
-  const created = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id) as any;
-  return NextResponse.json(serializeTicket(db, created), { status: 201 });
+  const created = (await db.query("SELECT * FROM tickets WHERE id = $1", [id])).rows[0] as any;
+  return NextResponse.json(await serializeTicket(db, created), { status: 201 });
 }

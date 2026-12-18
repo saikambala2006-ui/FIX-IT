@@ -3,15 +3,15 @@ import { authenticateRequest, DbUser, requireRole, serializeUser } from '@/lib/s
 import { getDb } from '@/lib/server-db';
 
 export async function GET(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const forbidden = requireRole(auth.user, ['ADMIN']);
   if (forbidden) return forbidden;
 
-  const db = getDb();
-  const logs = db.prepare('SELECT * FROM activity_logs ORDER BY created_at DESC LIMIT 100').all() as any[];
+  const db = await getDb();
+  const logs = (await db.query("SELECT * FROM activity_logs ORDER BY created_at DESC LIMIT 100", [])).rows as any[];
   const users = new Map(
-    (db.prepare('SELECT * FROM users').all() as unknown as DbUser[]).map((u) => [u.id, serializeUser(u)])
+    ((await db.query("SELECT * FROM users", [])).rows as unknown as DbUser[]).map((u) => [u.id, serializeUser(u)])
   );
 
   return NextResponse.json(

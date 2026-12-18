@@ -3,14 +3,14 @@ import { authenticateRequest, DbUser, requireRole, serializeUser } from '@/lib/s
 import { getDb, logActivity, nowIso } from '@/lib/server-db';
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const forbidden = requireRole(auth.user, ['ADMIN']);
   if (forbidden) return forbidden;
 
   const { id } = await params;
-  const db = getDb();
-  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as DbUser | undefined;
+  const db = await getDb();
+  const user = (await db.query("SELECT * FROM users WHERE id = $1", [id])).rows[0] as unknown as DbUser | undefined;
   if (!user) {
     return NextResponse.json({ detail: 'User not found' }, { status: 404 });
   }
@@ -26,11 +26,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const technologies = body?.technologies !== undefined ? JSON.stringify(body.technologies) : user.technologies;
   const isActive = body?.is_active !== undefined ? (body.is_active ? 1 : 0) : user.is_active;
 
-  db.prepare(
-    'UPDATE users SET name = ?, role = ?, job_title = ?, technologies = ?, is_active = ?, updated_at = ? WHERE id = ?'
-  ).run(name, role, jobTitle, technologies, isActive, nowIso(), id);
+  await db.query("UPDATE users SET name = $1, role = $2, job_title = $3, technologies = $4, is_active = $5, updated_at = $6 WHERE id = $7", [name, role, jobTitle, technologies, isActive, nowIso(), id]);
 
-  logActivity(db, auth.user.id, 'USER_UPDATED', 'user', id, `Admin ${auth.user.name} updated user ${name} (active=${Boolean(isActive)}, role=${role}).`);
-  const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as DbUser;
+  await logActivity(db, auth.user.id, 'USER_UPDATED', 'user', id, `Admin ${auth.user.name} updated user ${name} (active=${Boolean(isActive)}, role=${role}).`);
+  const updated = (await db.query("SELECT * FROM users WHERE id = $1", [id])).rows[0] as unknown as DbUser;
   return NextResponse.json(serializeUser(updated));
 }

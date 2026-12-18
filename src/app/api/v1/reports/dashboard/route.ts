@@ -3,23 +3,23 @@ import { authenticateRequest } from '@/lib/server-auth';
 import { getDb } from '@/lib/server-db';
 
 export async function GET(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
 
-  const db = getDb();
+  const db = await getDb();
   const nowMs = Date.now();
   const isOverdue = (t: any) => Boolean(t.deadline && new Date(t.deadline).getTime() < nowMs && t.status !== 'APPROVED');
 
   if (auth.user.role === 'ADMIN') {
-    const totalDevs = (db.prepare("SELECT COUNT(*) as cnt FROM users WHERE role = 'DEVELOPER' AND is_active = 1").get() as { cnt: number }).cnt;
-    const totalMgrs = (db.prepare("SELECT COUNT(*) as cnt FROM users WHERE role = 'MANAGER' AND is_active = 1").get() as { cnt: number }).cnt;
-    const totalProjects = (db.prepare('SELECT COUNT(*) as cnt FROM projects').get() as { cnt: number }).cnt;
-    const tickets = db.prepare('SELECT * FROM tickets ORDER BY created_at DESC').all() as any[];
-    const rejectedSubs = (db.prepare("SELECT COUNT(*) as cnt FROM submissions WHERE status = 'REJECTED'").get() as { cnt: number }).cnt;
-    const logs = db.prepare('SELECT a.*, u.name as actor_name FROM activity_logs a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.created_at DESC LIMIT 10').all() as any[];
+    const totalDevs = Number((await db.query("SELECT COUNT(*) cnt FROM users WHERE role = 'DEVELOPER' AND is_active = true")).rows[0]?.cnt || 0);
+    const totalMgrs = Number((await db.query("SELECT COUNT(*) cnt FROM users WHERE role = 'MANAGER' AND is_active = true")).rows[0]?.cnt || 0);
+    const totalProjects = ((await db.query("SELECT COUNT(*) as cnt FROM projects", [])).rows[0] as { cnt: number }).cnt;
+    const tickets = (await db.query("SELECT * FROM tickets ORDER BY created_at DESC", [])).rows as any[];
+    const rejectedSubs = Number((await db.query("SELECT COUNT(*) cnt FROM submissions WHERE status = 'REJECTED'")).rows[0]?.cnt || 0);
+    const logs = (await db.query("SELECT a.*, u.name as actor_name FROM activity_logs a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.created_at DESC LIMIT 10", [])).rows as any[];
 
-    const projMap = new Map((db.prepare('SELECT id, name FROM projects').all() as any[]).map((p) => [p.id, p.name]));
-    const userMap = new Map((db.prepare('SELECT id, name FROM users').all() as any[]).map((u) => [u.id, u.name]));
+    const projMap = new Map(((await db.query("SELECT id, name FROM projects", [])).rows as any[]).map((p) => [p.id, p.name]));
+    const userMap = new Map(((await db.query("SELECT id, name FROM users", [])).rows as any[]).map((u) => [u.id, u.name]));
 
     return NextResponse.json({
       role: 'ADMIN',
@@ -56,28 +56,24 @@ export async function GET(req: NextRequest) {
   }
 
   if (auth.user.role === 'MANAGER') {
-    const projects = db.prepare('SELECT * FROM projects WHERE manager_id = ?').all(auth.user.id) as any[];
+    const projects = (await db.query("SELECT * FROM projects WHERE manager_id = $1", [auth.user.id])).rows as any[];
     const projectIds = new Set(projects.map((p) => p.id));
-    const tickets = (db.prepare('SELECT * FROM tickets ORDER BY created_at DESC').all() as any[]).filter((t) =>
+    const tickets = ((await db.query("SELECT * FROM tickets ORDER BY created_at DESC", [])).rows as any[]).filter((t) =>
       projectIds.has(t.project_id)
     );
     const ticketIds = new Set(tickets.map((t) => t.id));
     const memberIds = new Set(
-      (db.prepare('SELECT project_id, user_id FROM project_members').all() as any[])
+      ((await db.query("SELECT project_id, user_id FROM project_members", [])).rows as any[])
         .filter((m) => projectIds.has(m.project_id))
         .map((m) => m.user_id)
     );
-    const rejectedSubs = (db.prepare("SELECT ticket_id FROM submissions WHERE status = 'REJECTED'").all() as any[]).filter((s) =>
+    const rejectedSubs = ((await db.query("SELECT ticket_id FROM submissions WHERE status = 'REJECTED'")).rows as any[]).filter((s) =>
       ticketIds.has(s.ticket_id)
     ).length;
 
     const projMap = new Map(projects.map((p) => [p.id, p.name]));
-    const userMap = new Map((db.prepare('SELECT id, name FROM users').all() as any[]).map((u) => [u.id, u.name]));
-    const logs = (
-      db
-        .prepare('SELECT a.*, u.name as actor_name FROM activity_logs a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.created_at DESC LIMIT 40')
-        .all() as any[]
-    )
+    const userMap = new Map(((await db.query("SELECT id, name FROM users", [])).rows as any[]).map((u) => [u.id, u.name]));
+    const logs = ((await db.query('SELECT a.*, u.name as actor_name FROM activity_logs a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.created_at DESC LIMIT 40')).rows as any[])
       .filter((l) => l.actor_id === auth.user.id || projectIds.has(l.entity_id) || ticketIds.has(l.entity_id))
       .slice(0, 10);
 
@@ -115,19 +111,17 @@ export async function GET(req: NextRequest) {
   }
 
   // DEVELOPER
-  const assignedProjectsCount = (db.prepare('SELECT COUNT(*) as cnt FROM project_members WHERE user_id = ?').get(auth.user.id) as { cnt: number }).cnt;
-  const tickets = db.prepare('SELECT * FROM tickets WHERE assigned_developer_id = ? ORDER BY created_at DESC').all(auth.user.id) as any[];
-  const subs = db.prepare('SELECT * FROM submissions WHERE developer_id = ?').all(auth.user.id) as any[];
-  const projMap = new Map((db.prepare('SELECT id, name FROM projects').all() as any[]).map((p) => [p.id, p.name]));
+  const assignedProjectsCount = ((await db.query("SELECT COUNT(*) as cnt FROM project_members WHERE user_id = $1", [auth.user.id])).rows[0] as { cnt: number }).cnt;
+  const tickets = (await db.query("SELECT * FROM tickets WHERE assigned_developer_id = $1 ORDER BY created_at DESC", [auth.user.id])).rows as any[];
+  const subs = (await db.query("SELECT * FROM submissions WHERE developer_id = $1", [auth.user.id])).rows as any[];
+  const projMap = new Map(((await db.query("SELECT id, name FROM projects", [])).rows as any[]).map((p) => [p.id, p.name]));
 
   const upcoming = tickets
     .filter((t) => t.deadline && t.status !== 'APPROVED')
     .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime())
     .slice(0, 6);
 
-  const logs = db
-    .prepare('SELECT * FROM activity_logs WHERE actor_id = ? ORDER BY created_at DESC LIMIT 8')
-    .all(auth.user.id) as any[];
+  const logs = (await db.query('SELECT * FROM activity_logs WHERE actor_id = $1 ORDER BY created_at DESC LIMIT 8',[auth.user.id])).rows as any[];
 
   return NextResponse.json({
     role: 'DEVELOPER',

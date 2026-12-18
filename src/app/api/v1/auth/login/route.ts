@@ -17,8 +17,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ detail: 'Email and password are required' }, { status: 400 });
     }
 
-    const db = getDb();
-    const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as DbUser | undefined;
+    const db = await getDb();
+    const { rows } = await db.query('SELECT * FROM users WHERE email = $1', [email]);
+    const user = rows[0] as DbUser | undefined;
     if (!user || !verifyPassword(password, user.password_hash)) {
       return NextResponse.json({ detail: 'Invalid email or password' }, { status: 401 });
     }
@@ -27,8 +28,8 @@ export async function POST(req: NextRequest) {
     }
 
     const now = nowIso();
-    db.prepare('UPDATE users SET last_active_at = ? WHERE id = ?').run(now, user.id);
-    logActivity(db, user.id, 'USER_LOGIN', 'user', user.id, `${user.name} (${user.role}) signed in.`);
+    await db.query('UPDATE users SET last_active_at = $1 WHERE id = $2', [now, user.id]);
+    await logActivity(db, user.id, 'USER_LOGIN', 'user', user.id, `${user.name} (${user.role}) signed in.`);
     user.last_active_at = now;
 
     const token = signJwt(user.id, user.role);

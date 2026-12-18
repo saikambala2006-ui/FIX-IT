@@ -3,7 +3,7 @@ import { authenticateRequest } from '@/lib/server-auth';
 import { getDb, hashPassword, logActivity, nowIso, verifyPassword } from '@/lib/server-db';
 
 export async function POST(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequest(req);
   if ('error' in auth) return auth.error;
   const body = await req.json();
   const currentPassword = String(body?.current_password || '');
@@ -16,12 +16,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ detail: 'New password must be at least 8 characters' }, { status: 400 });
   }
 
-  const db = getDb();
-  db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(
-    hashPassword(newPassword),
-    nowIso(),
-    auth.user.id
-  );
-  logActivity(db, auth.user.id, 'PASSWORD_CHANGED', 'user', auth.user.id, `${auth.user.name} updated password.`);
+  const db = await getDb();
+  await db.query('UPDATE users SET password_hash = $1, updated_at = $2 WHERE id = $3', [hashPassword(newPassword), nowIso(), auth.user.id]);
+  await logActivity(db, auth.user.id, 'PASSWORD_CHANGED', 'user', auth.user.id, `${auth.user.name} updated password.`);
   return NextResponse.json({ message: 'Password updated successfully' });
 }
