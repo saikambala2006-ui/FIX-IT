@@ -93,6 +93,7 @@ CREATE INDEX IF NOT EXISTS ix_projects_status ON projects(status);
 CREATE INDEX IF NOT EXISTS ix_tickets_project_status ON tickets(project_id,status);
 CREATE INDEX IF NOT EXISTS ix_tickets_dev_status ON tickets(assigned_developer_id,status);
 CREATE INDEX IF NOT EXISTS ix_notifications_user_read ON notifications(user_id,is_read);
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS voice_idempotency_key text;
 `;
 
 export async function ensureSchema() {

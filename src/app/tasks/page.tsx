@@ -28,7 +28,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { Search, Plus, ArrowRight, ChevronLeft, ChevronRight, Bug } from 'lucide-react';
+import { Search, Plus, ArrowRight, ChevronLeft, ChevronRight, Bug, Mic } from 'lucide-react';
+import { VoiceToTicketDialog } from '@/components/voice-to-ticket-dialog';
 
 const CATEGORIES: TicketCategory[] = ['BUG', 'FEATURE', 'IMPROVEMENT', 'TASK', 'API', 'DATABASE', 'UI/UX'];
 const PRIORITIES: TicketPriority[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
@@ -60,6 +61,7 @@ export default function TicketsPage() {
 
   // Create Ticket modal
   const [showCreate, setShowCreate] = useState(false);
+  const [showVoiceCreate, setShowVoiceCreate] = useState(false);
   const [title, setTitle] = useState('');
   const [projectId, setProjectId] = useState('');
   const [category, setCategory] = useState<TicketCategory>('BUG');
@@ -204,10 +206,16 @@ export default function TicketsPage() {
             </p>
           </div>
           {canManage && (
-            <Button size="sm" className="h-9 text-xs font-semibold" onClick={() => setShowCreate(true)}>
-              <Plus className="w-3.5 h-3.5 mr-1.5" />
-              Create Ticket
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" className="h-9 text-xs font-semibold" onClick={() => setShowCreate(true)}>
+                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                Create Ticket
+              </Button>
+              <Button size="sm" variant="outline" className="h-9 text-xs font-semibold" onClick={() => setShowVoiceCreate(true)}>
+                <Mic className="w-3.5 h-3.5 mr-1.5" />
+                Create Ticket Using Voice
+              </Button>
+            </div>
           )}
         </div>
 
@@ -494,6 +502,15 @@ export default function TicketsPage() {
             </form>
           </DialogContent>
         </Dialog>
+        {canManage && (
+          <VoiceToTicketDialog
+            open={showVoiceCreate}
+            onOpenChange={setShowVoiceCreate}
+            projects={projects}
+            developers={developers}
+            onCreated={loadTickets}
+          />
+        )}
       </div>
     </AppShell>
   );

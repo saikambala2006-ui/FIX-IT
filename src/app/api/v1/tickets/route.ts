@@ -94,6 +94,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ detail: 'You do not manage this project' }, { status: 403 });
   }
 
+  const voiceIdempotencyKey = String(body?.voice_idempotency_key || '').trim();
+  if (voiceIdempotencyKey) {
+    const existing = (await db.query(
+      'SELECT * FROM tickets WHERE voice_idempotency_key = $1 AND created_by_id = $2 LIMIT 1',
+      [voiceIdempotencyKey, auth.user.id]
+    )).rows[0] as any;
+    if (existing) return NextResponse.json(await serializeTicket(db, existing), { status: 200 });
+  }
+
   let assignedDevId: string | null = body?.assigned_developer_id || null;
   if (assignedDevId) {
     const dev = (await db.query("SELECT id FROM users WHERE id = $1 AND role = 'DEVELOPER' AND is_active = true",[assignedDevId])).rows[0];
@@ -115,8 +124,8 @@ export async function POST(req: NextRequest) {
   const now = nowIso();
   const initialStatus = assignedDevId ? 'ASSIGNED' : 'OPEN';
 
-  await db.query('INSERT INTO tickets (id,ticket_key,title,project_id,category,description,problem_statement,expected_behaviour,actual_behaviour,reproduction_steps,technologies,priority,difficulty,assigned_developer_id,created_by_id,deadline,status,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)',
-    [id,ticketKey,title,projectId,body?.category||'BUG',String(body?.description||title),String(body?.problem_statement||body?.description||title),String(body?.expected_behaviour||'System behaves as specified.'),String(body?.actual_behaviour||'Unexpected behaviour observed.'),String(body?.reproduction_steps||'1. Reproduce issue in target environment.'),JSON.stringify(Array.isArray(body?.technologies)?body.technologies:[]),body?.priority||'MEDIUM',body?.difficulty||'INTERMEDIATE',assignedDevId,auth.user.id,body?.deadline||null,initialStatus,now,now]);
+  await db.query('INSERT INTO tickets (id,ticket_key,title,project_id,category,description,problem_statement,expected_behaviour,actual_behaviour,reproduction_steps,technologies,priority,difficulty,assigned_developer_id,created_by_id,deadline,status,created_at,updated_at,voice_idempotency_key) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)',
+    [id,ticketKey,title,projectId,body?.category||'BUG',String(body?.description||title),String(body?.problem_statement||body?.description||title),String(body?.expected_behaviour||'System behaves as specified.'),String(body?.actual_behaviour||'Unexpected behaviour observed.'),String(body?.reproduction_steps||'1. Reproduce issue in target environment.'),JSON.stringify(Array.isArray(body?.technologies)?body.technologies:[]),body?.priority||'MEDIUM',body?.difficulty||'INTERMEDIATE',assignedDevId,auth.user.id,body?.deadline||null,initialStatus,now,now,voiceIdempotencyKey || null]);
 
   if (assignedDevId) {
     await createNotification(

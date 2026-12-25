@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from app.core.config import get_settings
 from app.core.database import Base, SessionLocal, engine
-from app.routers import auth, health, notifications, projects, reports, reviews, submissions, tickets, users
+from app.routers import auth, health, notifications, projects, reports, reviews, submissions, tickets, transcription, users
 from app.services.seed import seed_development_data
 
 settings = get_settings()
@@ -64,3 +64,4 @@ app.include_router(submissions.router, prefix=prefix)
 app.include_router(reviews.router, prefix=prefix)
 app.include_router(notifications.router, prefix=prefix)
 app.include_router(reports.router, prefix=prefix)
+app.include_router(transcription.router, prefix=prefix)
