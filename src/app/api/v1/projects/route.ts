@@ -30,7 +30,10 @@ export async function GET(req: NextRequest) {
   if (auth.user.role === 'ADMIN') {
     projects = (await db.query("SELECT * FROM projects ORDER BY created_at DESC", [])).rows as unknown as DbProject[];
   } else if (auth.user.role === 'MANAGER') {
-    projects = (await db.query("SELECT * FROM projects WHERE manager_id = $1 ORDER BY created_at DESC", [auth.user.id])).rows as unknown as DbProject[];
+    projects = (await db.query(
+      'SELECT DISTINCT p.* FROM projects p LEFT JOIN project_members pm ON pm.project_id = p.id WHERE p.manager_id = $1 OR pm.user_id = $1 ORDER BY p.created_at DESC',
+      [auth.user.id]
+    )).rows as unknown as DbProject[];
   } else {
     projects = (await db.query('SELECT DISTINCT p.* FROM projects p INNER JOIN project_members pm ON pm.project_id = p.id WHERE pm.user_id = $1 ORDER BY p.created_at DESC', [auth.user.id])).rows as unknown as DbProject[];
   }

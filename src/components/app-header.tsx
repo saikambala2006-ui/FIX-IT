@@ -37,6 +37,7 @@ function getNavItems(role?: string) {
       { href: '/team', label: 'Team' },
       { href: '/reports', label: 'Reports' },
       { href: '/activity-logs', label: 'Activity Logs' },
+      { href: '/admin/ai', label: 'AI Usage' },
       { href: '/settings', label: 'Settings' },
     ];
   }
@@ -56,6 +57,7 @@ function getNavItems(role?: string) {
     { href: '/projects', label: 'My Projects' },
     { href: '/tasks', label: 'My Tickets' },
     { href: '/submissions', label: 'My Submissions' },
+    { href: '/ai', label: 'FIX IT AI' },
     { href: '/notifications', label: 'Notifications' },
     { href: '/profile', label: 'Profile' },
   ];

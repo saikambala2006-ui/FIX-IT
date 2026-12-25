@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateRequest } from '@/lib/server-auth';
 import { getDb } from '@/lib/server-db';
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 export async function GET(req: NextRequest) {
   const auth = await authenticateRequest(req);
@@ -45,6 +46,7 @@ export async function GET(req: NextRequest) {
         assigned_developer: t.assigned_developer_id ? userMap.get(t.assigned_developer_id) || null : null,
         created_at: t.created_at,
       })),
+      recent_projects: (await db.query("SELECT id, code, name, status FROM projects ORDER BY created_at DESC LIMIT 6")).rows,
       recent_activity: logs.map((l) => ({
         id: l.id,
         action: l.action,
@@ -56,7 +58,10 @@ export async function GET(req: NextRequest) {
   }
 
   if (auth.user.role === 'MANAGER') {
-    const projects = (await db.query("SELECT * FROM projects WHERE manager_id = $1", [auth.user.id])).rows as any[];
+    const projects = (await db.query(
+      'SELECT DISTINCT p.* FROM projects p LEFT JOIN project_members pm ON pm.project_id = p.id WHERE p.manager_id = $1 OR pm.user_id = $1',
+      [auth.user.id]
+    )).rows as any[];
     const projectIds = new Set(projects.map((p) => p.id));
     const tickets = ((await db.query("SELECT * FROM tickets ORDER BY created_at DESC", [])).rows as any[]).filter((t) =>
       projectIds.has(t.project_id)
@@ -100,6 +105,7 @@ export async function GET(req: NextRequest) {
         assigned_developer: t.assigned_developer_id ? userMap.get(t.assigned_developer_id) || null : null,
         created_at: t.created_at,
       })),
+      recent_projects: projects.slice(0, 6).map((p) => ({ id: p.id, code: p.code, name: p.name, status: p.status })),
       recent_activity: logs.map((l) => ({
         id: l.id,
         action: l.action,
@@ -115,6 +121,10 @@ export async function GET(req: NextRequest) {
   const tickets = (await db.query("SELECT * FROM tickets WHERE assigned_developer_id = $1 ORDER BY created_at DESC", [auth.user.id])).rows as any[];
   const subs = (await db.query("SELECT * FROM submissions WHERE developer_id = $1", [auth.user.id])).rows as any[];
   const projMap = new Map(((await db.query("SELECT id, name FROM projects", [])).rows as any[]).map((p) => [p.id, p.name]));
+  const recentProjects = (await db.query(
+    'SELECT DISTINCT p.id, p.code, p.name, p.status, p.created_at FROM projects p INNER JOIN project_members pm ON pm.project_id = p.id WHERE pm.user_id = $1 ORDER BY p.created_at DESC LIMIT 6',
+    [auth.user.id]
+  )).rows;
 
   const upcoming = tickets
     .filter((t) => t.deadline && t.status !== 'APPROVED')
@@ -144,6 +154,7 @@ export async function GET(req: NextRequest) {
       deadline: t.deadline,
       project_name: projMap.get(t.project_id) || null,
     })),
+    recent_projects: recentProjects,
     recent_activity: logs.map((l) => ({
       id: l.id,
       action: l.action,

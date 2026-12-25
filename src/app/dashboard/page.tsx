@@ -15,6 +15,7 @@ import {
 interface DashboardResponse {
   role: 'ADMIN' | 'MANAGER' | 'DEVELOPER';
   stats: Record<string, number>;
+  recent_projects?: Array<{ id: string; code: string; name: string; status: string }>;
   recent_tickets?: Array<{
     id: string;
     ticket_key: string;
@@ -159,6 +160,25 @@ export default function DashboardPage() {
         )}
 
         {/* Bottom Two-Column Section */}
+        {(data?.recent_projects?.length || 0) > 0 && (
+          <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold">Demo &amp; Recent Projects</h2>
+              <Link href="/projects" className="text-xs text-muted-foreground hover:text-foreground">View all →</Link>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {data?.recent_projects?.map((project) => (
+                <Link key={project.id} href="/projects" className="rounded-lg border border-border p-4 hover:bg-muted/30 transition-colors">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold">{project.code}</span>
+                    <Badge variant="outline" className="text-[10px]">{project.status}</Badge>
+                  </div>
+                  <p className="mt-2 text-sm font-medium">{project.name}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Left: Recent Tickets or Upcoming Deadlines */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-4">

@@ -76,6 +76,15 @@ CREATE TABLE IF NOT EXISTS project_files (
  stored_name text NOT NULL, content_type text, size bigint NOT NULL, uploaded_by_id text NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
  uploaded_at text NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ai_conversations (
+ id text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ ticket_id text REFERENCES tickets(id) ON DELETE SET NULL, feature text NOT NULL,
+ model text NOT NULL, request_hash text NOT NULL, response_text text,
+ status text NOT NULL, error_code text, created_at text NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_ai_conversations_user ON ai_conversations(user_id);
+CREATE INDEX IF NOT EXISTS ix_ai_conversations_created ON ai_conversations(created_at);
+CREATE INDEX IF NOT EXISTS ix_ai_conversations_feature ON ai_conversations(feature);
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS requirements text NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS ix_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS ix_users_role ON users(role);
