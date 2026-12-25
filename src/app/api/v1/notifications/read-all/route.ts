@@ -7,6 +7,6 @@ export async function POST(req: NextRequest) {
   if ('error' in auth) return auth.error;
 
   const db = await getDb();
-  await db.query("UPDATE notifications SET is_read = 1 WHERE user_id = $1 AND is_read = 0", [auth.user.id]);
+  await db.query("UPDATE notifications SET is_read = TRUE WHERE user_id = $1 AND is_read = FALSE", [auth.user.id]);
   return NextResponse.json({ message: 'All notifications marked as read' });
 }

@@ -8,9 +8,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const { id } = await params;
   const db = await getDb();
-  const notif = (await db.query("SELECT * FROM notifications WHERE id = $1 AND user_id = $2", [id, auth.user.id])).rows[0] as any;
+  const notif = (await db.query("SELECT * FROM notifications WHERE id = $1 AND user_id = $2", [id, auth.user.id])).rows[0];
   if (!notif) return NextResponse.json({ detail: 'Notification not found' }, { status: 404 });
 
-  await db.query("UPDATE notifications SET is_read = 1 WHERE id = $1", [id]);
+  await db.query("UPDATE notifications SET is_read = TRUE WHERE id = $1", [id]);
   return NextResponse.json({ ...notif, is_read: true });
 }
